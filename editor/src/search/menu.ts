@@ -3,7 +3,7 @@
  * actions fill the right pane. It is built from the app's flat action lists by id, so every command keeps one
  * definition; actions outside the layout stay reachable by typing their name.
  */
-import type { PanelAction } from "../ui/CommandPanel";
+import type { PanelAction } from "./actions";
 import type { IconName } from "../ui/icons";
 
 /** One left-hand row: an action, or a submenu of actions. */

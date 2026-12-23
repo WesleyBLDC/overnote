@@ -20,7 +20,7 @@ import type { AnyExtension, Editor } from "@tiptap/core";
 import { EditorState, TextSelection, type Transaction } from "@tiptap/pm/state";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { Api } from "../bridge/api";
-import { activeListKind, BLOCK_LABELS, focusEditorNow, runFormat, type FormatId } from "../editor/commands";
+import { activeListKind, focusEditorNow, runFormat, type FormatId } from "../editor/commands";
 import { findState, findTransaction } from "../editor/find";
 import { undoDepth } from "@tiptap/pm/history";
 import { createEditorExtensions, setSmartTypography } from "../editor/extensions";
@@ -34,7 +34,8 @@ import { exportFileName } from "../lib/fileName";
 import { matches, pinSlot } from "../lib/keys";
 import { stepZoom, zoomLabel } from "../lib/zoom";
 import { NoteSession, type EditorPort, type NoteStep } from "../session/session";
-import { CommandPanel, type PanelAction, type PanelViewName } from "./CommandPanel";
+import { panelActions, type PanelViewName } from "../search/actions";
+import { CommandPanel } from "./CommandPanel";
 import { SettingsPage } from "./SettingsPage";
 import { ConfirmDialog, type ConfirmRequest } from "./ConfirmDialog";
 import { FindBar, type FindBarHandle } from "./FindBar";
@@ -530,6 +531,12 @@ export function App({ api }: { api: Api }) {
     anchor.textContent = displayTitle({ title: "", text: docToPlainText(editor.getJSON()) });
     await copyText(link, anchor.outerHTML);
   }, [copyText, editor, host, session]);
+  const copyDeeplink = useCallback(() => {
+    void copyNoteLink().then(
+      () => notify("Copied deeplink", "success"),
+      () => undefined,
+    );
+  }, [copyNoteLink, notify]);
   const createQuicklink = useCallback(() => {
     void copyNoteLink().then(
       () => notify("Deeplink copied. Open Create Quicklink in Raycast and paste it as the link."),
@@ -574,362 +581,79 @@ export function App({ api }: { api: Api }) {
   );
 
   const { canGoBack, canGoForward } = state;
-  const lists = useMemo((): Record<"root" | "format" | "heading" | "copyAs" | "export", PanelAction[]> => {
-    return {
-      root: [
+  // Every command, by view (search/actions.ts); what each one does is wired here.
+  const lists = useMemo(
+    () =>
+      panelActions(
         {
-          id: "new",
-          title: "New Note",
-          shortcut: "⌘N",
-          section: "notes",
-          icon: "newNote",
-          enabled: !blank,
-          run: () => void session.newNote(),
-        },
-        ...(preview
-          ? []
-          : [
-              {
-                id: "duplicate",
-                title: "Duplicate Note",
-                shortcut: "⌘D",
-                section: "notes",
-                icon: "copy",
-                enabled: !blank,
-                run: () => void session.duplicate(),
-              },
-              {
-                id: "pin",
-                title: pinned ? "Unpin Note" : "Pin Note",
-                shortcut: "⇧⌘P",
-                section: "notes",
-                icon: "pin",
-                run: () => void session.togglePin(),
-              },
-            ]),
-        { id: "browse", title: "Browse Notes", shortcut: "⌘P", section: "notes", icon: "notes", push: "browse" },
-        {
-          id: "back",
-          title: "Go Back",
-          shortcut: "⌘[",
-          section: "notes",
-          icon: "back",
-          enabled: canGoBack,
-          keywords: ["previous", "older"],
-          run: () => goTo("back"),
+          host,
+          settings,
+          preview: Boolean(preview),
+          blank,
+          pinned,
+          hasSelection,
+          inList,
+          canGoBack,
+          canGoForward,
+          terminalOpen: terminal.open,
         },
         {
-          id: "forward",
-          title: "Go Forward",
-          shortcut: "⌘]",
-          section: "notes",
-          icon: "forward",
-          enabled: canGoForward,
-          keywords: ["next", "newer", "latest"],
-          run: () => goTo("forward"),
+          newNote: () => void session.newNote(),
+          duplicate: () => void session.duplicate(),
+          togglePin: () => void session.togglePin(),
+          deleteNote: () => void session.deleteCurrent(),
+          deleteAll,
+          goTo,
+          find: () => setFind({ term: "" }),
+          copyDeeplink,
+          createQuicklink,
+          copyAs: (format) => void copyAs(format),
+          exportAs: (format) => void exportAs(format),
+          moveItem,
+          format,
+          openLink,
+          placeWindow,
+          toggleTerminal: terminal.toggle,
+          setZoom,
+          updateSettings,
+          openSettings: () => setPanel("settings"),
+          quit: quitApp,
         },
-        {
-          id: "find",
-          title: "Find in Note",
-          shortcut: "⌘F",
-          section: "copy",
-          icon: "search",
-          run: () => setFind({ term: "" }),
-        },
-        {
-          id: "copyAs",
-          title: hasSelection ? "Copy Selection As…" : "Copy Note As…",
-          shortcut: "⇧⌘C",
-          section: "copy",
-          icon: "copy",
-          push: "copyAs",
-        },
-        {
-          id: "deeplink",
-          title: "Copy Deeplink",
-          shortcut: "⇧⌘D",
-          section: "copy",
-          icon: "link",
-          run: () =>
-            void copyNoteLink().then(
-              () => notify("Copied deeplink", "success"),
-              () => undefined,
-            ),
-        },
-        {
-          id: "quicklink",
-          title: "Create Quicklink",
-          shortcut: "⇧⌘L",
-          section: "copy",
-          icon: "open",
-          run: createQuicklink,
-        },
-        { id: "export", title: "Export…", shortcut: "⇧⌘E", section: "copy", icon: "open", push: "export" },
-        {
-          id: "moveUp",
-          title: "Move List Item Up",
-          shortcut: "⌃⌘↑",
-          section: "edit",
-          icon: "up",
-          enabled: inList,
-          run: () => moveItem("up"),
-        },
-        {
-          id: "moveDown",
-          title: "Move List Item Down",
-          shortcut: "⌃⌘↓",
-          section: "edit",
-          icon: "down",
-          enabled: inList,
-          run: () => moveItem("down"),
-        },
-        { id: "format", title: "Format…", shortcut: "⇧⌘,", section: "edit", icon: "format", push: "format" },
-        {
-          id: "autosize",
-          title: settings.windowAutoSize ? "Disable Window Auto-Sizing" : "Enable Window Auto-Sizing",
-          shortcut: "⇧⌘/",
-          section: "window",
-          icon: "expand",
-          run: () => updateSettings({ windowAutoSize: !settings.windowAutoSize }),
-        },
-        {
-          id: "fillLeft",
-          title: "Fill Left",
-          shortcut: "⌃⌥←",
-          section: "window",
-          icon: "fillLeft",
-          keywords: ["snap", "tile", "half", "left", "move"],
-          run: () => placeWindow("left"),
-        },
-        {
-          id: "fillRight",
-          title: "Fill Right",
-          shortcut: "⌃⌥→",
-          section: "window",
-          icon: "fillRight",
-          keywords: ["snap", "tile", "half", "right", "move"],
-          run: () => placeWindow("right"),
-        },
-        {
-          id: "fillScreen",
-          title: "Fill Screen",
-          shortcut: "⌃⌥↑",
-          section: "window",
-          icon: "fillScreen",
-          keywords: ["snap", "tile", "full", "maximize", "move"],
-          run: () => placeWindow("fill"),
-        },
-        {
-          id: "centre",
-          title: "Centre",
-          shortcut: "⌃⌥↓",
-          section: "window",
-          icon: "centre",
-          keywords: ["snap", "center", "middle", "move"],
-          run: () => placeWindow("center"),
-        },
-        {
-          id: "terminal",
-          title: terminal.open ? "Close Terminal" : "Open Terminal",
-          shortcut: "⌃`",
-          section: "window",
-          icon: "terminal",
-          keywords: ["shell", "console", "herdr", "drawer"],
-          run: terminal.toggle,
-        },
-        {
-          id: "formatBar",
-          title: "Toggle Format Bar",
-          shortcut: "⌥⌘,",
-          section: "window",
-          icon: "format",
-          run: () => updateSettings({ showFormatBar: !settings.showFormatBar }),
-        },
-        {
-          id: "actualSize",
-          title: "Actual Size",
-          shortcut: "⌘0",
-          section: "zoom",
-          icon: "expand",
-          enabled: settings.zoom !== 1,
-          run: () => setZoom(1, "Zoom reset"),
-        },
-        {
-          id: "zoomIn",
-          title: "Zoom In",
-          shortcut: "⌘=",
-          section: "zoom",
-          icon: "plus",
-          enabled: settings.zoom < 2,
-          run: () => setZoom(stepZoom(settings.zoom, 1), `Zoom ${zoomLabel(stepZoom(settings.zoom, 1))}`),
-        },
-        {
-          id: "zoomOut",
-          title: "Zoom Out",
-          shortcut: "⌘-",
-          section: "zoom",
-          icon: "minus",
-          enabled: settings.zoom > 0.75,
-          run: () => setZoom(stepZoom(settings.zoom, -1), `Zoom ${zoomLabel(stepZoom(settings.zoom, -1))}`),
-        },
-        {
-          id: "settings",
-          title: "Settings…",
-          shortcut: "⌘,",
-          section: "settings",
-          icon: "sliders",
-          keywords: ["preferences"],
-          run: () => setPanel("settings"),
-        },
-        {
-          id: "deleted",
-          title: "Recently Deleted",
-          section: "danger",
-          icon: "restore",
-          keywords: ["show", "trash", "deleted notes", "recover"],
-          push: "deleted",
-        },
-        {
-          id: "delete",
-          title: "Delete Note",
-          shortcut: "⌃X",
-          section: "danger",
-          icon: "trash",
-          destructive: true,
-          // The note on screen during a preview is not the current note; restore it first.
-          enabled: !preview,
-          run: () => void session.deleteCurrent(),
-        },
-        {
-          id: "deleteAll",
-          title: "Delete All Notes",
-          shortcut: "⌃⇧X",
-          section: "danger",
-          icon: "trash",
-          destructive: true,
-          run: deleteAll,
-        },
-        // Only Overnote.app quits: the Raycast extension owns its helper and starts it on demand.
-        ...(host === "app"
-          ? [
-              {
-                id: "quit",
-                title: "Quit Overnote",
-                shortcut: "⌘Q",
-                section: "danger",
-                icon: "power",
-                destructive: true,
-                keywords: ["exit", "close app"],
-                run: quitApp,
-              } satisfies PanelAction,
-            ]
-          : []),
-      ],
-      format: [
-        { id: "heading", title: "Heading…", section: "Inline", push: "heading" },
-        { id: "bold", title: "Bold", shortcut: "⌘B", section: "Inline", run: () => format("bold") },
-        { id: "italic", title: "Italic", shortcut: "⌘I", section: "Inline", run: () => format("italic") },
-        { id: "strike", title: "Strikethrough", shortcut: "⇧⌘S", section: "Inline", run: () => format("strike") },
-        { id: "underline", title: "Underline", shortcut: "⌘U", section: "Inline", run: () => format("underline") },
-        { id: "code", title: "Code", shortcut: "⌘E", section: "Inline", run: () => format("code") },
-        { id: "link", title: "Link", shortcut: "⌘L", section: "Inline", run: () => setTimeout(openLink, 0) },
-        // The design's block names (BLOCK_LABELS) in title case; the old names stay findable as keywords.
-        {
-          id: "codeBlock",
-          title: "Code Block",
-          shortcut: "⌥⌘C",
-          section: "Block",
-          keywords: ["pre", "snippet"],
-          run: () => format("codeBlock"),
-        },
-        {
-          id: "blockquote",
-          title: "Quote",
-          shortcut: "⇧⌘B",
-          section: "Block",
-          keywords: ["blockquote"],
-          run: () => format("blockquote"),
-        },
-        { id: "divider", title: "Divider", section: "Block", keywords: ["rule", "line"], run: () => format("divider") },
-        {
-          id: "bullet",
-          title: "Bulleted List",
-          shortcut: "⇧⌘8",
-          section: "List",
-          keywords: ["bullet list", "unordered"],
-          run: () => format("bullet"),
-        },
-        {
-          id: "ordered",
-          title: "Numbered List",
-          shortcut: "⇧⌘7",
-          section: "List",
-          keywords: ["ordered list"],
-          run: () => format("ordered"),
-        },
-        {
-          id: "task",
-          title: "Checklist",
-          shortcut: "⇧⌘9",
-          section: "List",
-          keywords: ["task list", "todo", "check"],
-          run: () => format("task"),
-        },
-      ],
-      heading: [1, 2, 3].map((level) => ({
-        id: `h${level}`,
-        title: BLOCK_LABELS[`h${level}` as "h1" | "h2" | "h3"],
-        shortcut: `⌥⌘${level}`,
-        keywords: [`heading ${level}`],
-        section: "Heading",
-        run: () => format(`h${level}` as FormatId),
-      })),
-      copyAs: (["md", "html", "txt"] as const).map((f) => ({
-        id: `copy-${f}`,
-        title: f === "md" ? "Markdown" : f === "html" ? "HTML" : "Plain Text",
-        section: "Copy",
-        run: () => void copyAs(f),
-      })),
-      export: (["md", "html", "txt"] as const).map((f) => ({
-        id: `export-${f}`,
-        title: f === "md" ? "Markdown" : f === "html" ? "HTML" : "Plain Text",
-        section: "Export",
-        run: () => void exportAs(f),
-      })),
-    };
-  }, [
-    host,
-    quitApp,
-    hasSelection,
-    inList,
-    blank,
-    pinned,
-    copyNoteLink,
-    canGoBack,
-    canGoForward,
-    goTo,
-    settings,
-    session,
-    notify,
-    updateSettings,
-    setZoom,
-    deleteAll,
-    format,
-    openLink,
-    copyAs,
-    exportAs,
-    moveItem,
-    createQuicklink,
-    placeWindow,
-    preview,
-    terminal.open,
-    terminal.toggle,
-  ]);
+      ),
+    [
+      host,
+      quitApp,
+      hasSelection,
+      inList,
+      blank,
+      pinned,
+      copyDeeplink,
+      canGoBack,
+      canGoForward,
+      goTo,
+      settings,
+      session,
+      updateSettings,
+      setZoom,
+      deleteAll,
+      format,
+      openLink,
+      copyAs,
+      exportAs,
+      moveItem,
+      createQuicklink,
+      placeWindow,
+      preview,
+      terminal.open,
+      terminal.toggle,
+    ],
+  );
 
   // ---- window level shortcuts ----
 
   const handlers = useLatest({
     closeWindow,
+    copyDeeplink,
     createQuicklink,
     lists,
     session,
@@ -1014,7 +738,7 @@ export function App({ api }: { api: Api }) {
       if (matches(event, { code: "KeyP", meta: true, shift: true })) return run(() => void h.session.togglePin());
       if (matches(event, { code: "KeyD", meta: true })) return run(() => void h.session.duplicate());
       if (matches(event, { code: "KeyD", meta: true, shift: true })) {
-        return run(() => h.lists.root.find((a) => a.id === "deeplink")?.run?.());
+        return run(h.copyDeeplink);
       }
       if (matches(event, { code: "KeyL", meta: true, shift: true })) return run(h.createQuicklink);
       if (

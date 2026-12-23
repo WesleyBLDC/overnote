@@ -33,30 +33,15 @@ import {
 } from "../search/sort";
 import { currentView, initialSearch, searchReducer } from "../search/state";
 import { useNoteBrowse } from "../search/useNoteBrowse";
+import type { ActionLists, PanelAction, PanelViewName } from "../search/actions";
 import { useOrderedQuery } from "../search/useOrderedQuery";
 import { Icon, type IconName } from "./icons";
 import { Keys } from "./Keys";
 import { Menu, type MenuItem } from "./Menu";
 
-export interface PanelAction {
-  id: string;
-  title: string;
-  shortcut?: string;
-  section: string;
-  enabled?: boolean;
-  destructive?: boolean;
-  keywords?: string[];
-  /** Drawn before the title. */
-  icon?: IconName;
-  run?: () => void;
-  push?: PanelViewName;
-}
-
-export type PanelViewName = "root" | "format" | "heading" | "copyAs" | "export" | "browse" | "deleted";
-
 interface CommandPanelProps {
   initial: PanelViewName;
-  lists: Record<"root" | "format" | "heading" | "copyAs" | "export", PanelAction[]>;
+  lists: ActionLists;
   api: Api;
   currentId: NoteId | null;
   settings: Settings;
