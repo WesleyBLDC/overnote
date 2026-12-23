@@ -1,6 +1,6 @@
 /** Find and replace bar. */
 import type { Editor } from "@tiptap/core";
-import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from "react";
 import { focusEditorNow } from "../editor/commands";
 import { findKey, findState, replaceAll, replaceOne, selectMatch, findTransaction } from "../editor/find";
 import { Icon } from "./icons";
@@ -40,10 +40,14 @@ export const FindBar = forwardRef<FindBarHandle, FindBarProps>(function FindBar(
   const opening = useRef(initialTerm);
   useEffect(() => {
     editor.view.dispatch(findTransaction(editor.state, { term: opening.current, active: 0 }));
-    findRef.current?.focus();
-    findRef.current?.select();
     return () => editor.view.dispatch(findTransaction(editor.state, { term: "" }));
   }, [editor]);
+
+  // Focus in the commit that shows the bar, so what is typed right after ⌘F never lands in the note.
+  useLayoutEffect(() => {
+    findRef.current?.focus();
+    findRef.current?.select();
+  }, []);
 
   const goTo = useCallback(
     (next: number) => {

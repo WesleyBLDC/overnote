@@ -18,6 +18,20 @@
 - Prettier formats every file it supports; Claude Code's hook formats each edited file, and other agents run `npx prettier --write <files>`.
 - Prose: no dashes as punctuation (hyphens in compound words are fine), and one sentence per line in Markdown.
 
+## The fast loop
+
+Use the smallest check that can fail for the change, then the full gate once before landing.
+
+| To check | Run | Takes about |
+|---|---|---|
+| How the UI looks, in every state, size, and scheme | `npm run shots:ui -- --state search,settings --size compact`, then open the `sheet-*.png` it prints | 5 s |
+| One behaviour | `cd editor && npx playwright test search -g "sort"` (starts its own servers) | 3 s |
+| Types, lint, formatting, and unit tests | `npm run verify:fast` | 5 s |
+| One part of the gate | `npm run verify -- smoke` (any words from a step's name) | |
+| Everything, before landing | `npm run verify` | 30 s |
+
+A passing step prints one line, and a failing one prints its output; the full logs are in the folder named at the end.
+
 ## User docs in the same change
 
 Ship user-visible changes with their docs:
@@ -42,10 +56,7 @@ Docs describe what is on `main` today, never what used to be.
 
 Turn every mistake or better way into a durable fix, so the next agent does not repeat it.
 
-- When a guard blocks you, a review finds a bug, a test was flaky, or you find a faster workflow, add one line to the right place in the same pull request: a rule here, a step in a skill under `.claude/skills/`, or a check in `scripts/verify.sh` when it can be automated.
+- When a guard blocks you, a review finds a bug, a test was flaky, or you find a faster workflow, add one line to the right place in the same pull request: a rule here, a step in a skill under `.claude/skills/`, or a check in `scripts/verify.mjs` when it can be automated.
 - Prefer automating the lesson (a script, a test, a lint) over writing it down.
 - Repo skills: `.claude/skills/ship-feature` (branch to merged PR with docs), `.claude/skills/ui-change` (editor UI work, screenshots, and baselines), and `.claude/skills/editor-change` (Tiptap schema, extensions, and plugins, built-ins first).
   Update a skill when its steps go stale; create a new one when a workflow repeats a third time.
-
-## Lead sessions
-

@@ -13,13 +13,10 @@ description: Take an Overnote change from a branch to a merged pull request with
    - `CONTRIBUTING.md` layout table for new or removed files and scripts.
    - `docs/architecture.md` for any protocol, path, flag, schema, or bundle change, with a protocol version bump for protocol changes.
    - `docs/architecture/system-design.md` for new parts, flows, or hosts.
-   - The clean-room guard blocks any shell command whose text names the Raycast support folder, even when it only quotes a doc line; edit around such lines with the Edit tool instead of retyping them in a script.
-3. `npm run verify` must print `all steps passed`. Treat flaky or failing tests as defects.
+3. `npm run verify` must print `all steps passed` (about 30 s). Treat flaky or failing tests as defects.
    In a fresh worktree run `npm ci` first: most steps quietly use the main checkout's `node_modules` further up, but `ray build` then fails with "please install the TypeScript compiler".
 4. Commit as `WesleyBLDC <WesleyBLDC@users.noreply.github.com>`, with no co-author trailer.
-5. Publish the branch, then open the PR in a separate command: `gh-axi pr create -R WesleyBLDC/overnote --title "Area: summary" --body-file <file> --head <branch>`.
-   Doing both in one command, or passing a base flag, trips the lead guard.
-   The guard also matches words in heredoc text, and a push in the same command as text naming `main`, so write file contents with the editor tools and run the push as its own command.
+5. Push the branch and open the PR: `gh-axi pr create -R WesleyBLDC/overnote --title "Area: summary" --body-file <file> --head <branch>`.
 6. Merge: `gh-axi pr merge <n> -R WesleyBLDC/overnote --squash --delete-branch --subject "<PR title> (#<n>)" --body "<one paragraph summary>"`.
    Always pass `--subject` and `--body`: GitHub's generated squash message appends a `Co-authored-by` trailer, which the maintainer's rules forbid.
    "Base branch was modified" means another PR just merged; wait a few seconds and run it again.

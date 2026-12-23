@@ -2,7 +2,7 @@
 import type { Notify } from "../lib/notice";
 import { normalizeLinkHref } from "@overnote/core";
 import type { Editor } from "@tiptap/core";
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { focusEditorNow } from "../editor/commands";
 import type { LinkTarget } from "../editor/linkRange";
 import { useDropdownPlacement } from "./hooks";
@@ -33,7 +33,7 @@ export function LinkPopover({ editor, target, onClose, notify, openUrl, copy }: 
     { prefer: "above", gapRem: 0.45, align: "center" },
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (mode === "edit") {
       inputRef.current?.focus();
       inputRef.current?.select();

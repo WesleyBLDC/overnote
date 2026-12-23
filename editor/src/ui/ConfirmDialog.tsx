@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 export interface ConfirmRequest {
   title: string;
@@ -20,7 +20,8 @@ export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; o
   // Each request settles exactly once: confirmed, cancelled, or cancelled when it goes away unanswered
   // (replaced by another request, or the window closing it), so whoever waits on it never hangs.
   const settled = useRef(false);
-  useEffect(() => (typedRef.current ?? cancelRef.current)?.focus(), []);
+  // Focus in the commit that shows the dialog: a key typed right after it opens must not reach the page behind it.
+  useLayoutEffect(() => (typedRef.current ?? cancelRef.current)?.focus(), []);
   // Checked a microtask later, so StrictMode's dev-only unmount and remount does not count as going away.
   const mounted = useRef(false);
   useEffect(() => {

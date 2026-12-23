@@ -26,7 +26,8 @@ export default defineConfig({
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
   use: {
     baseURL: HARNESS_ORIGIN,
-    trace: "retain-on-failure",
+    // Off, because recording slows each step enough to hide races; rerun a failing test with `--trace on`.
+    trace: "off",
   },
   // WebKit is the engine of the native WKWebView panel, the only place the editor runs.
   projects: [{ name: "webkit", use: { ...devices["Desktop Safari"], viewport: { width: 640, height: 720 } } }],

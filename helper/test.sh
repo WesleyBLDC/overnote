@@ -26,4 +26,5 @@ for base in "$DEV_DIR/Library/Developer" "$DEV_DIR/Platforms/MacOSX.platform/Dev
   fi
 done
 
-exec swift test "${FLAGS[@]}" "$@"
+# Its own build folder: SwiftPM locks a build folder, so sharing one would make these tests wait for a release build.
+exec swift test --scratch-path .build/tests "${FLAGS[@]}" "$@"

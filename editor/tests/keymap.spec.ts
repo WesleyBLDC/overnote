@@ -212,6 +212,8 @@ test("copy as, export, and zoom", async ({ page }) => {
 
   const size = async () => page.evaluate(() => getComputedStyle(document.documentElement).fontSize);
   const base = await size();
+  // Zoom keys belong to the note, so wait until the panel the export came from is gone.
+  await expect(page.getByTestId("command-panel")).toHaveCount(0);
   await page.keyboard.press("Meta+Equal");
   await expect(page.getByTestId("notices")).toContainText("Zoom 105%");
   expect(await size()).not.toBe(base);

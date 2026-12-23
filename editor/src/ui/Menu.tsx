@@ -1,5 +1,5 @@
 /** A small dropdown menu with keyboard navigation, used by the format bar and Search's sort pill. */
-import { Fragment, useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { revealSelected } from "../lib/motion";
 import { useDropdownPlacement } from "./hooks";
@@ -41,8 +41,8 @@ export function Menu({ items, anchor, onSelect, onClose, prefer = "above", align
   const ref = useRef<HTMLDivElement>(null);
   useDropdownPlacement(ref, () => anchor?.getBoundingClientRect() ?? null, { prefer, gapRem: 0.5, align });
   useEffect(() => revealSelected(ref.current, true), [index]);
+  useLayoutEffect(() => ref.current?.focus(), []);
   useEffect(() => {
-    ref.current?.focus();
     // A press on the menu's own button is left to its click, which toggles the menu.
     const onDown = (event: MouseEvent) => {
       const target = event.target as Node;
