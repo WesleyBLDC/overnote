@@ -98,6 +98,10 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
         super.init()
         panel.delegate = self
         applyWindowSettings()
+        remember(NSWorkspace.shared.frontmostApplication)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(applicationDidActivate),
+            name: NSWorkspace.didActivateApplicationNotification, object: nil)
         NotificationCenter.default.addObserver(
             self, selector: #selector(screenParametersChanged),
             name: NSApplication.didChangeScreenParametersNotification, object: nil)
@@ -126,6 +130,7 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
         configuration.userContentController = contentController
         configuration.suppressesIncrementalRendering = true
 
+        NotesWebView.registerTextCheckingDefaults()
         let webView = NotesWebView(frame: body.bounds, configuration: configuration)
         webView.autoresizingMask = [.width, .height]
         // Let the material show through wherever the page is transparent.
@@ -249,11 +254,6 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
     /// waits for that report, up to `firstReportTimeout`, so it opens at its content height.
     /// The editor measures in a ResizeObserver, so it reports while the panel is still hidden.
     func show() {
-        if let frontmost = NSWorkspace.shared.frontmostApplication,
-            frontmost.processIdentifier != ProcessInfo.processInfo.processIdentifier
-        {
-            previousApp = frontmost
-        }
         let state = showState
         if state.showWaits(
             autoSize: settings.windowAutoSize, knowsHeight: heightMode.knowsHeight, hasEditor: webView != nil)
@@ -343,6 +343,17 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
     /// flushes pending edits when it receives `window.didHide`.
     @objc func closeWindow(_ sender: Any?) {
         hide()
+    }
+
+    @objc private func applicationDidActivate(_ notification: Notification) {
+        remember(notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)
+    }
+
+    /// Follows every app switch, not only the one before a show: the panel stays open while the person works in
+    /// other apps, and Esc must go back to the last of them.
+    private func remember(_ app: NSRunningApplication?) {
+        guard let app, app.processIdentifier != ProcessInfo.processInfo.processIdentifier else { return }
+        previousApp = app
     }
 
     func returnFocusToPreviousApp() {

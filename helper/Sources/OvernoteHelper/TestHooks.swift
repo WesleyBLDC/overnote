@@ -69,6 +69,10 @@ final class TestHooks {
                 "materialActive": .bool(Self.find(NSVisualEffectView.self, in: panel.contentView)?.state == .active),
                 "webViewDrawsBackground": .bool(
                     (Self.find(NotesWebView.self, in: panel.contentView)?.value(forKey: "drawsBackground") as? Bool) ?? true),
+                "textChecking": Self.textChecking(Self.find(NotesWebView.self, in: panel.contentView)),
+                "shared": .bool(panel.sharingType != .none),
+                "appearance": .string(
+                    panel.appearance.map { $0.name == .darkAqua ? "dark" : "light" } ?? "auto"),
                 "dragRects": .array(
                     (Self.find(NotesWebView.self, in: panel.contentView)?.dragRects ?? []).map(Self.rectJSON)),
             ]
@@ -253,6 +257,15 @@ final class TestHooks {
     private static var screenUnderPointer: NSScreen? {
         let mouse = NSEvent.mouseLocation
         return NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) }
+    }
+
+    private static func textChecking(_ webView: NotesWebView?) -> JSONValue {
+        guard let webView else { return nil }
+        return [
+            "spelling": .bool(webView.isTextCheckingOn("toggleContinuousSpellChecking:")),
+            "quotes": .bool(webView.isTextCheckingOn("toggleAutomaticQuoteSubstitution:")),
+            "dashes": .bool(webView.isTextCheckingOn("toggleAutomaticDashSubstitution:")),
+        ]
     }
 
     private static func rectJSON(_ rect: NSRect) -> JSONValue {

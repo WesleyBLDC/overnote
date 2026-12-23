@@ -182,7 +182,7 @@ interface Settings {
   floatOnTop: boolean;             // default true: the panel's floating level; false: a normal window level (v3.8)
   allSpaces: boolean;              // default true: joins every Space; false: moves to the active Space when shown (v3.8)
   font: "geist" | "system";        // default "geist"; "system" swaps the interface font for SF Pro (v3.8)
-  spellcheck: boolean;             // default true: the note's spellcheck attribute (v3.8)
+  spellcheck: boolean;             // default true: the note's spellcheck attribute (v3.8); the helper turns WebKit's own switch on
   smartTypography: boolean;        // default true: curly quotes, dashes, and ellipses as you type (v3.8)
   panelFrame: { x: number; y: number; width: number; height?: number;
                 displays?: { [key: string]: PanelPoint } } | null; // y is the TOP edge; displays keyed "<display uuid>@<w>x<h>"
@@ -223,7 +223,7 @@ The helper stores `NoteContent` verbatim.
 | `window.place` | `{ placement: PanelPlacement }` | `{ placement: PanelPlacement, frame: { x, y, width, height } }` | Places the panel inside the visible frame of its display while it is visible, else of the display under the pointer. A hidden panel stays hidden, except a show that is waiting for its first height report, which this orders in at the placed frame (see below). `frame` is in points in the panelFrame convention: `x` is the left edge and `y` the top edge. Any other placement is `-32602` |
 | `window.resize` (bridge) | `{ contentHeight: number, temporary?: boolean }` | `{}` | Content-driven height, clamped from the minimum size (see `window.setMinimumSize`) to 860 pt times zoom. `temporary: true` (confirmation dialogs; panels and dropdowns stay inside the panel instead) applies even when windowAutoSize is off and is restored by the next non-temporary report |
 | `window.setMinimumSize` (bridge) | `{ width: number, height: number }` | `{}` | The smallest the panel may be, in points: the editor's toolbar (its controls plus 6rem for the title), one line of note text with the 48 pt bottom row below it, and the bottom row's width (the centred format island with room for Aa on both sides, counted whether or not the island shows), at the current zoom. The helper rounds up and never goes below 405 by 197 pt, applies it to user resizing, auto-sizing, temporary growth, and restored frames, and grows a smaller panel at once, keeping its top edge. `-32602` unless both are positive numbers |
-| `window.resignFocus` (bridge) | `{}` | `{}` | For the escapeLosesFocus setting: hands focus back to the previous app without hiding |
+| `window.resignFocus` (bridge) | `{}` | `{}` | For the escapeLosesFocus setting: hands focus back to the app used last before the panel, without hiding |
 | `window.setDrawer` (bridge) | `{ height: number }` | `{}` | The terminal drawer's height in points, 0 when closed, at most 1000 (the editor sends the height of 24 terminal rows at the current zoom, at most half the screen). See [The terminal drawer](#the-terminal-drawer) |
 | `term.open` (bridge) | `{ cols: number, rows: number }` | `{ backend: "herdr" \| "shell" }` | Starts the drawer's terminal at that grid (whole numbers from 1 to 1000), or resizes the one already running: one terminal per helper |
 | `term.resize` (bridge) | `{ cols: number, rows: number }` | `{}` | The drawer's grid changed (`TIOCSWINSZ`) |

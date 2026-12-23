@@ -114,7 +114,7 @@ Overnote has few unit tests and many end-to-end tests.
   Aim for broad coverage of behaviour, not line counts: one test per rule, not one per input.
 - Every feature closes with end-to-end tests that exercise it the way a person does:
   - editor behavior through Playwright against the real editor UI in the browser harness (`editor/tests/`), plus the shipped editor build against the real helper (`editor/tests/real-helper.spec.ts`);
-  - helper and extension behavior through the real helper binary over its socket (`scripts/smoke-helper.sh`), and the Raycast commands with their data layer against it (`src/__tests__/commands.e2e.test.ts`);
+  - helper and extension behavior through the real helper binary over its socket (`scripts/smoke-helper.sh`), the real panel and web view kept hidden (`scripts/smoke-panel.mjs`), and the Raycast commands with their data layer against it (`src/__tests__/commands.e2e.test.ts`);
   - full flows inside real Raycast in development mode (hotkey toggle, panel, typing, persistence across restarts).
 - A feature is done when its end-to-end test passes, not when its unit tests pass.
 
@@ -156,6 +156,7 @@ npm run test:e2e -w editor       # editor end-to-end (WebKit, plus a Chromium bu
 bash helper/test.sh              # helper unit tests
 bash scripts/build-app.sh --check  # build Overnote.app, check its signature, version, and app mode (headless)
 bash scripts/smoke-helper.sh     # helper end-to-end over its socket
+node scripts/smoke-panel.mjs     # the real panel and web view, never shown
 bash scripts/e2e-window.sh       # panel window behavior end-to-end
 bash scripts/e2e-update.sh       # install, update, backups, and restore end-to-end (headless)
 ```

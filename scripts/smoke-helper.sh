@@ -13,16 +13,11 @@
 #   4. concurrency: many clients, pipelined bursts, a half closed connection, a large note
 #   5. persistence across a restart, then SIGTERM and system.shutdown clean up
 #
-# Usage: scripts/smoke-helper.sh [--gui]
-#   --gui  run without --headless. The hidden, prewarmed panel's placeholder editor then
-#          creates the first note through the bridge, which proves WKWebView, the scheme
-#          handler, and the bridge work in this binary. The panel is never shown.
+# The real panel, kept hidden, is checked by scripts/smoke-panel.mjs.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 HELPER="${HELPER:-$ROOT/assets/bin/OvernoteHelper}"
-GUI_MODE=0
-[[ "${1:-}" == "--gui" ]] && GUI_MODE=1
 
 [[ -x "$HELPER" ]] || { echo "Helper not built: run scripts/build-helper.sh first" >&2; exit 1; }
 command -v node >/dev/null || { echo "node is required for the smoke client" >&2; exit 1; }
@@ -59,10 +54,8 @@ ok() { PASSED=$((PASSED + 1)); echo "[smoke] ok  $*"; }
 fail() { echo "[smoke] FAILED: $*" >&2; exit 1; }
 
 start_helper() {
-  local mode=(--headless --test-hooks)
-  [[ "$GUI_MODE" == "1" ]] && mode=(--test-hooks)
   "$HELPER" --support-dir "$SUPPORT" --socket "$SOCKET" --pid-file "$PIDFILE" --editor-dir "$TMP/no-editor" \
-    "${mode[@]}" >>"$TMP/stdout.log" 2>&1 &
+    --headless --test-hooks >>"$TMP/stdout.log" 2>&1 &
   HELPER_PID=$!
   # Wait for this process to answer, not just for a socket file: a crashed helper leaves
   # a stale one behind until the new helper replaces it. The bound (15 s) only matters when
@@ -161,13 +154,13 @@ db_write "
 start_helper
 remaining="$(sqlite3 "$DB" "SELECT group_concat(id) FROM notes WHERE deleted_at IS NOT NULL")"
 [[ "$remaining" == "01KEEPTRASH000000000000000" ]] || fail "purge at startup left: $remaining"
-# Remove the kept row through the helper (a raw DELETE could race the --gui placeholder's first note).
+# Remove the kept row through the helper, as a client would.
 rpc '{"id":1,"method":"notes.permanentlyDelete","params":{"id":"01KEEPTRASH000000000000000"}}' | grep -q '"result":{}' \
   || fail "could not remove the kept trash row"
 ok "startup purge removes trash older than 60 days and keeps newer trash"
 
 # ---------------------------------------------------------------- 3 and 4. RPC flows
-GUI_MODE="$GUI_MODE" SOCKET="$SOCKET" COUNT_FILE="$TMP/rpc-count" node - <<'JS'
+SOCKET="$SOCKET" COUNT_FILE="$TMP/rpc-count" node - <<'JS'
 const net = require("node:net");
 const assert = require("node:assert/strict");
 
@@ -217,15 +210,6 @@ const events = () => call("test.events");
 const lastEvent = async (name) => (await events()).filter((e) => e.event === name).at(-1);
 
 (async () => {
-  if (process.env.GUI_MODE === "1") {
-    let count = 0;
-    for (let i = 0; i < 300 && (count = (await call("notes.count")).count) === 0; i++) await sleep(50);
-    assert.equal(count, 1, "the placeholder editor did not create its note through the bridge");
-    await call("notes.deleteAll");
-    await call("notes.emptyTrash");
-    ok("hidden panel: WKWebView, scheme handler, and bridge work");
-  }
-
   // ---- notes lifecycle
   const a = await call("notes.create", content("Café list\nmilk"));
   assert.match(a.id, /^[0-9A-HJKMNP-TV-Z]{26}$/);
@@ -436,22 +420,16 @@ const lastEvent = async (name) => (await events()).filter((e) => e.event === nam
   await expectError(409, "notes.movePinnedUp", { id: loose.id });
   ok("error codes: -32601 unknown and bridge only, -32602 bad params, 404, 409");
 
-  // The panel must never appear during this script; window events are covered by e2e-window.sh.
-  if (process.env.GUI_MODE === "1") {
-    await call("notes.create", content("from Create Note"));
-    console.log("[smoke] skip show events in --gui mode (they would show the panel)");
-  } else {
   const shown = await call("notes.create", { ...content("from Create Note"), show: true });
   assert.deepEqual((await lastEvent("note.new")).payload.note, shown);
   assert.ok((await lastEvent("notes.changed")).payload.ids.includes(shown.id));
-  if (process.env.GUI_MODE !== "1") assert.equal(await call("test.visible"), true);
+  assert.equal(await call("test.visible"), true);
   await call("window.hide");
   assert.deepEqual(await call("window.show", { noteId: loose.id }), { visible: true });
   assert.deepEqual((await lastEvent("note.open")).payload, { id: loose.id });
   assert.equal((await call("notes.windowData")).current.id, loose.id);
   assert.deepEqual(await call("window.hide"), { visible: false });
   ok("events: note.new on create with show, notes.changed, note.open on window.show");
-  }
 
   // ---- concurrency and framing
   const workers = await Promise.all(Array.from({ length: 8 }, async (_, worker) => {

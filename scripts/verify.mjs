@@ -57,6 +57,7 @@ const STEPS = [
   { name: "Unit: helper", run: "bash helper/test.sh", fast: true },
   { name: "End to end: editor (Playwright)", run: "npm run test:e2e -w editor", needs: ["Build: helper"] },
   { name: "End to end: helper smoke", run: "bash scripts/smoke-helper.sh", needs: ["Build: helper"] },
+  { name: "End to end: hidden panel smoke", run: "node scripts/smoke-panel.mjs", needs: ["Build: helper"] },
   { name: "End to end: install, update, backups, and restore", run: "bash scripts/e2e-update.sh", needs: BUILDS },
   {
     name: "End to end: panel window",
