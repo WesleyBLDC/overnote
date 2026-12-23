@@ -9,13 +9,14 @@ import {
   emptyDoc,
   loadDoc,
   mergeDocs,
+  rpc,
   type JSONContent,
   type Note,
   type NoteId,
   type WindowData,
 } from "@overnote/core";
-import type { rpc } from "@overnote/core";
 import type { Api } from "../bridge/api";
+import { BridgeError } from "../bridge/client";
 import type { NoticeAction, Notify } from "../lib/notice";
 import { NoteHistory } from "./history";
 
@@ -668,9 +669,19 @@ export class NoteSession {
 
   // ---- native events ----
 
-  /** note.open from an external caller. */
-  handleNoteOpen(id: NoteId): Promise<boolean> {
-    return this.open(id);
+  /**
+   * Opens the note a link or another app points at. False when that note is deleted or gone, and the note on
+   * screen stays: a plain open would show some other note instead.
+   */
+  async openLinked(id: NoteId): Promise<boolean> {
+    if (id === this.state.current?.id) return true;
+    const note = await this.api.notes.get(id).catch((error: unknown) => {
+      if (error instanceof BridgeError && error.code === rpc.ErrorCode.NotFound) return null;
+      throw error;
+    });
+    if (!note || note.deletedAt !== null) return false;
+    await this.open(id);
+    return true;
   }
 
   /** note.new: an external caller created a note (already current in the helper). */

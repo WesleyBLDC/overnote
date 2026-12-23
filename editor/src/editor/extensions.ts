@@ -35,7 +35,7 @@ function editorKeymap(options: EditorExtensionOptions) {
         "Mod-Enter": () => {
           const range = linkRangeAt(this.editor.view, this.editor.state.selection.from);
           if (!range) return false;
-          options.onOpenLink(range.href);
+          this.editor.emit("openLink", { href: range.href });
           return true;
         },
         "Mod-ArrowUp": () => {

@@ -14,6 +14,7 @@ import {
   useNavigation,
 } from "@raycast/api";
 import { showFailureToast } from "@raycast/utils";
+import { noteLink } from "@overnote/core/text";
 
 import { contentFromMarkdown, noteClipboard, noteToHTML } from "../api/content";
 import {
@@ -29,7 +30,6 @@ import {
   requireNote,
   unpinNote,
 } from "../api/notes";
-import { noteDeeplink } from "../domain/deeplink";
 import { escapeNonAscii, summaryTitle } from "../domain/format";
 import type { Note, NoteSummary } from "../domain/types";
 import { BackupActionsSection } from "./BackupActions";
@@ -57,7 +57,7 @@ const FORMAT_LABEL: Record<CopyFormat, string> = { markdown: "Markdown", text: "
 export function NoteActions({ note, fullNote, onChange, isDetail, pinPosition, highlight }: NoteActionsProps) {
   const { pop } = useNavigation();
   const title = summaryTitle(note);
-  const deeplink = noteDeeplink(note.id);
+  const deeplink = noteLink(note.id, "extension");
   const loadFull = async () => (fullNote && fullNote.id === note.id ? fullNote : requireNote(note.id));
 
   async function run(failureTitle: string, work: () => Promise<void>) {

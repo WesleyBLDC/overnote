@@ -13,7 +13,7 @@
 #                                     png/macos/overnote-macos-1024.png) with sips and iconutil,
 #                                     every size from 16 to 512@2x (1024 px)
 #   Contents/Resources/OvernoteStatusTemplate.png and @2x  the menu bar template from assets/brand/menubar
-#   Contents/Info.plist            com.wesleybldc.overnote, version from helper/VERSION
+#   Contents/Info.plist            com.wesleybldc.overnote, version from helper/VERSION, and the overnote:// scheme
 # The bundle is signed ad hoc (codesign --sign -) for this Mac only: no Developer ID, no
 # notarization.
 #
@@ -107,6 +107,14 @@ cat >"$STAGE/Contents/Info.plist" <<EOF
   <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
   <key>LSMinimumSystemVersion</key><string>$MIN_MACOS</string>
   <key>LSUIElement</key><true/>
+  <key>CFBundleURLTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleURLName</key><string>Overnote note link</string>
+      <key>CFBundleTypeRole</key><string>Viewer</string>
+      <key>CFBundleURLSchemes</key><array><string>overnote</string></array>
+    </dict>
+  </array>
   <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
   <key>NSHighResolutionCapable</key><true/>
   <key>NSHumanReadableCopyright</key><string>MIT License</string>

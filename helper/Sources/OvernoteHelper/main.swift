@@ -43,6 +43,12 @@ if arguments.headless {
                 return .array(host.events.map { ["event": .string($0.0), "payload": $0.1] })
             case "test.visible":
                 return .bool(host.isVisible)
+            case "test.openLink":
+                // What Overnote.app does with a link macOS hands it.
+                let p = try Params(params)
+                guard let url = URL(string: try p.string("url")) else { throw RPCError.badParams("url is not a URL") }
+                await runtime.dispatcher?.openNoteLink(url)
+                return [:]
             case "test.asBridge":
                 // Lets an end to end test run the real editor build against this helper: the
                 // page's bridge messages arrive over the socket and are handled as the bridge.

@@ -18,6 +18,8 @@ export function displayTitle(note: { title: string; text: string }): string {
 }
 
 export { fold } from "./fold";
+export { noteLink, noteLinkTarget } from "./noteLink";
+export type { NoteLinkOpener } from "./noteLink";
 export { highlightMarkdownMatches } from "./highlight";
 
 let graphemes: Intl.Segmenter | undefined;

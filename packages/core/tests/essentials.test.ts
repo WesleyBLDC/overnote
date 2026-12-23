@@ -18,6 +18,8 @@ import {
   markdownToDoc,
   mergeDocs,
   noteContentFromMarkdown,
+  noteLink,
+  noteLinkTarget,
   orderedMarkerLabels,
 } from "../src/index";
 
@@ -203,4 +205,33 @@ describe("ordered list markers", () => {
     });
     expect([...orderedMarkerLabels(doc).values()]).toEqual(["1.", "1.1", "1.1.1", "1.", "2.", "1.", "1."]);
   });
+});
+
+it("links to a note: both forms round trip, however the context was pasted, and nothing else is one", () => {
+  const id = "01MACP3BAC9PXDVWANGG241MS5";
+  const raycast = noteLink(id, "extension");
+  expect(noteLink(id, "app")).toBe(`overnote://note/${id}`);
+  expect(raycast).toBe(
+    "raycast://extensions/wesleybldc/overnote/toggle-notes?context=%7B%22id%22%3A%2201MACP3BAC9PXDVWANGG241MS5%22%7D",
+  );
+  const context = raycast.split("context=")[1]!;
+  const base = raycast.slice(0, -context.length);
+  for (const link of [
+    noteLink(id, "app"),
+    `overnote://note/${id.toLowerCase()}/?from=x`,
+    raycast,
+    `${raycast}&launchType=userInitiated`,
+    base + encodeURIComponent(context),
+    `${base}{"id":"${id}"}`,
+  ])
+    expect(noteLinkTarget(link), link).toBe(id);
+  for (const link of [
+    `overnote://app/${id}`,
+    "overnote://note/nope",
+    `https://example.com/?u=${noteLink(id, "app")}`,
+    `${base}%7B%22id%22%3A5%7D`,
+    `${base}null`,
+    "raycast://extensions/wesleybldc/overnote/open-notes",
+  ])
+    expect(noteLinkTarget(link), link).toBeNull();
 });

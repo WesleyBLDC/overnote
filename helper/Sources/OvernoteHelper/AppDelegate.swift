@@ -7,6 +7,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var panelController: PanelController?
     private var testHooks: TestHooks?
     private var appFeatures: AppFeatures?
+    /// A link that started the app: macOS hands it over before `applicationDidFinishLaunching`.
+    private var pendingLink: URL?
 
     init(runtime: HelperRuntime) {
         self.runtime = runtime
@@ -42,6 +44,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if runtime.arguments.show {
             controller.show()
         }
+        if let pendingLink { open(pendingLink) }
+        pendingLink = nil
+    }
+
+    /// `overnote://note/<id>` from another app, a browser, or a quicklink.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        guard let url = urls.last else { return }
+        if runtime.dispatcher == nil { pendingLink = url } else { open(url) }
+    }
+
+    private func open(_ url: URL) {
+        guard let dispatcher = runtime.dispatcher else { return }
+        Task { await dispatcher.openNoteLink(url) }
     }
 
     /// Opening `Overnote.app` again while it runs shows the panel.

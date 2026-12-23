@@ -22,7 +22,7 @@ Press it again and it is gone.
 ## Why Overnote
 
 - **Open source.** MIT licensed; everything lives in this repository.
-- **Scriptable.** Deeplinks for quicklinks and scripts, plus a documented socket protocol ([docs/architecture.md](docs/architecture.md)).
+- **Scriptable.** `overnote://` links for quicklinks and scripts, plus a documented socket protocol ([docs/architecture.md](docs/architecture.md)).
 - **Local data.** One SQLite file on your Mac, with automatic daily backups.
 - **Your choice of host.** Run it as a Mac app, as a Raycast extension, or both; they share the same notes.
 - **Updates you control.** One command that backs up and installs. <!-- store:remove-line -->
@@ -39,7 +39,7 @@ Press it again and it is gone.
 - Export and copy as Markdown, HTML, or plain text; Undo after deleting a note (⌘Z), and Recently Deleted for 60 days
 - Settings (⌘,): light, dark, or automatic appearance, Geist or SF Pro, float above other apps, every Space or one, spellcheck, smart quotes and dashes, and Back up now
 - With Raycast (optional): Search Notes, Create Note, Open Overnote, Recently Deleted, optional menu bar
-- Deeplinks and quicklinks to open a specific note
+- Deeplinks (`overnote://note/<id>`) and quicklinks that open a specific note, from inside a note or any other app
 
 <p align="center">
   <img src="media/actions-dark.png" width="420" alt="All actions (⌘K) with the Window submenu: Fill Left, Fill Right, Fill Screen, and Centre" />

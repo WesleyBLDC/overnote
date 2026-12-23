@@ -13,7 +13,7 @@ import {
   taskAt,
   toggleTasks,
 } from "@overnote/core";
-import { Decoration as TiptapDecoration, Extension } from "@tiptap/core";
+import { Decoration as TiptapDecoration, Extension, type Editor } from "@tiptap/core";
 import { Fragment, Slice, type Node as PMNode, type Schema } from "@tiptap/pm/model";
 import { Plugin, PluginKey, TextSelection, type EditorState, type Transaction } from "@tiptap/pm/state";
 import { AttrStep } from "@tiptap/pm/transform";
@@ -24,9 +24,14 @@ import {
   createSafariInputMethodWorkaroundPlugin,
 } from "prosemirror-flat-list";
 
+declare module "@tiptap/core" {
+  interface EditorEvents {
+    /** ⌘click or ⌘↩ on a link: open it. */
+    openLink: { href: string };
+  }
+}
+
 export interface DomOptions {
-  /** A link should open in the system browser. */
-  onOpenLink: (href: string) => void;
   /** A plain click on a link: show the popover in view mode. `state` is the editor state at the click. */
   onLinkClick: (from: number, to: number, state: EditorState) => void;
 }
@@ -262,7 +267,7 @@ function copyPlugin(): Plugin {
   });
 }
 
-function clickPlugin(options: DomOptions): Plugin {
+function clickPlugin(editor: Editor, options: DomOptions): Plugin {
   return new Plugin({
     key: new PluginKey("noteClicks"),
     props: {
@@ -292,7 +297,7 @@ function clickPlugin(options: DomOptions): Plugin {
           const range = linkRangeAt(view, pos + 1) ?? linkRangeAt(view, pos);
           event.preventDefault();
           if (!range) return true;
-          if (event.metaKey) options.onOpenLink(range.href);
+          if (event.metaKey) editor.emit("openLink", { href: range.href });
           else options.onLinkClick(range.from, range.to, view.state);
           return true;
         },
@@ -305,7 +310,7 @@ export const NoteDomBehavior = Extension.create<DomOptions, DomStorage>({
   name: "noteDomBehavior",
   priority: 1100,
   addOptions() {
-    return { onOpenLink: () => undefined, onLinkClick: () => undefined };
+    return { onLinkClick: () => undefined };
   },
   addStorage() {
     return { plainPasteUntil: 0 };
@@ -326,7 +331,7 @@ export const NoteDomBehavior = Extension.create<DomOptions, DomStorage>({
       return plain;
     };
     return [
-      clickPlugin(this.options),
+      clickPlugin(this.editor, this.options),
       createListEventPlugin(),
       createListRenderingPlugin(),
       createSafariInputMethodWorkaroundPlugin(),

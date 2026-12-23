@@ -5,6 +5,8 @@ export { markdownToDoc, docToMarkdown } from "./markdown";
 export type { MarkdownMode, MarkdownOptions } from "./markdown";
 export { docToPlainText, deriveTitle } from "./plainText";
 export { displayTitle, countCharacters, countWords, fold, highlightMarkdownMatches, UNTITLED } from "./lite";
+export { noteLink, noteLinkTarget } from "./lite";
+export type { NoteLinkOpener } from "./lite";
 export { docToHTML } from "./serialize/html";
 export { docToClipboard } from "./serialize/clipboard";
 export { orderedMarkerLabels } from "./serialize/lists";
