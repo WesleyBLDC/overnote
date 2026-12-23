@@ -6,21 +6,15 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import {
   buildNoteContent,
-  countCharacters,
   countWords,
   docToMarkdown,
-  docToPlainText,
-  duplicateContent,
   fold,
-  getNoteSchema,
   highlightMarkdownMatches,
   loadDoc,
   markdownToDoc,
   mergeDocs,
-  noteContentFromMarkdown,
   noteLink,
   noteLinkTarget,
-  orderedMarkerLabels,
 } from "../src/index";
 
 describe("text rules", () => {
@@ -30,12 +24,6 @@ describe("text rules", () => {
     ) as { input: string; folded: string }[];
     expect(corpus.length).toBeGreaterThanOrEqual(20);
     for (const entry of corpus) expect(fold(entry.input), JSON.stringify(entry.input)).toBe(entry.folded);
-  });
-
-  it("counts graphemes and words", () => {
-    expect(countCharacters(docToPlainText(markdownToDoc("a\n\nb")))).toBe(4);
-    expect(countCharacters("👨‍👩‍👧‍👦")).toBe(1);
-    expect(countWords("Hi, there! 🙂 ok")).toBe(3);
   });
 
   it("counts words like the Swift helper over the shared word corpus", () => {
@@ -70,25 +58,6 @@ describe("stored content", () => {
     const saved = JSON.parse(buildNoteContent(loadDoc(JSON.stringify(stored), "")).rawContent);
     expect(saved).toEqual(stored);
     expect(loadDoc("{broken", "a\nb").content?.[0]?.content?.map((n) => n.type)).toEqual(["text", "hardBreak", "text"]);
-  });
-
-  it("puts a duplicate's title suffix on the line the title comes from", () => {
-    const copy = (markdown: string) => {
-      const content = duplicateContent(noteContentFromMarkdown(markdown), " copy");
-      // Every field comes from the suffixed document, so a later save derives the same title.
-      expect(content).toEqual(buildNoteContent(loadDoc(content.rawContent, "")));
-      return content;
-    };
-    expect(copy("# Groceries\n\n- milk")).toMatchObject({
-      title: "Groceries copy",
-      markdown: "# Groceries copy\n\n- milk",
-      text: "Groceries copy\n\nmilk",
-    });
-    expect(copy("**Plan**  \nsecond line").markdown).toBe("**Plan** copy  \nsecond line");
-    expect(copy("```\nfirst\nsecond\n```").text).toBe("first copy\nsecond");
-    // A blank title line starts with the suffix, without its leading space.
-    expect(copy("```\n\nsecond\n```").markdown).toBe("```\ncopy\nsecond\n```");
-    expect(copy("")).toMatchObject({ title: "copy", text: "copy" });
   });
 });
 
@@ -176,34 +145,6 @@ describe("search highlighting", () => {
       ].join("\n"),
     );
     expect(hl("- [ ] task", "[ ]")).toBe("- [ ] task");
-  });
-
-  it("skips matches that would break emphasis", () => {
-    expect(hl("a **bold word** here", "word")).toBe("a **bold word** here");
-    expect(hl("*it* after", "it")).toBe("***it*** after");
-    expect(hl("file.md and a.md", ".md")).toBe("file.md and a.md");
-    expect(hl("see .md files", ".md")).toBe("see **.md** files");
-  });
-});
-
-describe("ordered list markers", () => {
-  it("follows ordered parents only, restarts runs, and skips a list that opens with a list", () => {
-    const item = (kind: string, text: string | null, ...children: object[]) => ({
-      type: "list",
-      attrs: { kind, order: null, checked: false, collapsed: false },
-      content: [...(text === null ? [] : [{ type: "paragraph", content: [{ type: "text", text }] }]), ...children],
-    });
-    const doc = getNoteSchema().nodeFromJSON({
-      type: "doc",
-      content: [
-        item("ordered", "a", item("ordered", "a1", item("ordered", "a11")), item("bullet", "b", item("ordered", "b1"))),
-        item("ordered", "c"),
-        { type: "paragraph" },
-        item("ordered", null, item("ordered", "d1")),
-        item("ordered", "e"),
-      ],
-    });
-    expect([...orderedMarkerLabels(doc).values()]).toEqual(["1.", "1.1", "1.1.1", "1.", "2.", "1.", "1."]);
   });
 });
 

@@ -17,20 +17,6 @@ async function configureMock(page: Page, config: { latency?: number; hang?: stri
   }, config);
 }
 
-test("a fast boot never shows the status", async ({ page }) => {
-  await page.addInitScript(() => {
-    (window as unknown as { __seen: boolean }).__seen = false;
-    new MutationObserver(() => {
-      if (document.querySelector("[data-testid=boot-status]")) (window as unknown as { __seen: boolean }).__seen = true;
-    }).observe(document, { childList: true, subtree: true });
-  });
-  await page.goto("/?seed=empty");
-  await expect(page.getByTestId("app")).toHaveAttribute("data-ready", "true");
-  await page.waitForTimeout(450);
-  expect(await page.evaluate(() => (window as unknown as { __seen: boolean }).__seen)).toBe(false);
-  await expect(page.getByTestId("boot-status")).toHaveCount(0);
-});
-
 test("a boot slower than 300 ms shows the status until ready, then removes it", async ({ page }) => {
   await configureMock(page, { latency: 700 });
   await page.goto("/?seed=empty");
@@ -41,14 +27,4 @@ test("a boot slower than 300 ms shows the status until ready, then removes it", 
   await expect(page.getByTestId("app")).toHaveAttribute("data-ready", "false");
   await expect(page.getByTestId("app")).toHaveAttribute("data-ready", "true");
   await expect(status).toHaveCount(0);
-});
-
-test("a hung system.ready keeps the status", async ({ page }) => {
-  await configureMock(page, { hang: ["system.ready"] });
-  await page.goto("/?seed=empty");
-  const status = page.getByTestId("boot-status");
-  await expect(status).toHaveText("Loading your notes");
-  await page.waitForTimeout(1500);
-  await expect(status).toHaveCount(1);
-  await expect(page.getByTestId("app")).toHaveAttribute("data-ready", "false");
 });

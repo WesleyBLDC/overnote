@@ -40,6 +40,7 @@ test("Search: matches with actions and New note, > and the Actions token, submen
   // → opens the highlighted submenu, ↩ runs its action. (⌘K while Search is open closes it.)
   await page.keyboard.press("Escape");
   await page.keyboard.press("Meta+k");
+  await settle(page);
   await page.getByTestId("submenu-zoom").hover();
   await page.keyboard.press("ArrowRight");
   await expect(page.locator("[data-testid=search-submenu] .is-selected")).toHaveText(/Zoom In/);

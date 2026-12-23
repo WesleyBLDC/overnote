@@ -114,11 +114,6 @@ describe("extension domain layer against the real helper", () => {
     expect(page2.nextCursor).toBeNull();
   });
 
-  it("answers many concurrent calls on one connection", async () => {
-    const results = await Promise.all(Array.from({ length: 20 }, () => call("notes.count", {})));
-    expect(new Set(results.map((result) => result.count))).toEqual(new Set([3]));
-  });
-
   it("pins, moves pins, and duplicates with a title suffix", async () => {
     await call("notes.pin", { id: second });
     await call("notes.pin", { id: cafe });

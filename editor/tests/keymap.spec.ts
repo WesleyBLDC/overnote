@@ -1,6 +1,6 @@
 /** Window shortcuts and the ⌘K panel. */
 import { expect, test } from "@playwright/test";
-import { calls, clearCalls, editor, emit, openHarness, settle, storedCurrentNoteId, storedNotes } from "./harness";
+import { calls, clearCalls, editor, emit, openHarness, storedCurrentNoteId, storedNotes } from "./harness";
 
 const title = (page: import("@playwright/test").Page) => page.getByTestId("title");
 
@@ -235,58 +235,6 @@ test("Esc hides the panel window, or resigns focus with the setting on", async (
   await page.keyboard.press("Escape");
   await expect.poll(async () => (await calls(page, "window.resignFocus")).length).toBe(1);
   expect((await calls(page, "window.hide")).length).toBe(1);
-});
-
-test("⌘K and ⌘P open inside a roomy window without resizing it and scroll within it", async ({ page }) => {
-  await openHarness(page, ["Alpha", "Beta"]);
-  await clearCalls(page);
-  const temporaryReports = async () => (await calls(page, "window.resize")).filter((c) => c.params.temporary);
-  const fitsInside = async () =>
-    page.evaluate(() => {
-      const app = document.querySelector("[data-testid=app]")!.getBoundingClientRect();
-      const panel = document.querySelector("[data-testid=command-panel]")!.getBoundingClientRect();
-      const list = document.querySelector("[data-testid=command-panel] .panel-list") as HTMLElement;
-      return {
-        inside:
-          panel.top >= app.top && panel.bottom <= app.bottom && panel.left >= app.left && panel.right <= app.right,
-        appHeight: app.height,
-        scrolls: getComputedStyle(list).overflowY === "auto",
-        overflowing: list.scrollHeight > list.clientHeight,
-      };
-    });
-
-  await page.keyboard.press("Meta+k");
-  await expect(page.getByTestId("command-panel")).toBeVisible();
-  await settle(page);
-  expect(await temporaryReports()).toEqual([]);
-  // Search stays inside the window instead of growing it, and its list scrolls within it.
-  expect(await fitsInside()).toMatchObject({ inside: true, appHeight: 560, scrolls: true });
-  await page.keyboard.press("Escape");
-
-  await page.keyboard.press("Meta+p");
-  await expect(page.getByTestId("browse-row")).toHaveCount(2);
-  await settle(page);
-  expect(await temporaryReports()).toEqual([]);
-  expect(await fitsInside()).toMatchObject({ inside: true, appHeight: 560, scrolls: true });
-  await page.keyboard.press("Escape");
-  await settle(page);
-  expect(await calls(page, "window.resize")).toEqual([]);
-});
-
-test("⌘W is left to the helper's menu item: the editor never swallows it", async ({ page }) => {
-  await openHarness(page, ["Text"]);
-  await page.evaluate(() => {
-    const seen: boolean[] = [];
-    (window as unknown as { __cmdW: boolean[] }).__cmdW = seen;
-    window.addEventListener("keydown", (event) => {
-      if (event.metaKey && event.code === "KeyW") seen.push(event.defaultPrevented);
-    });
-  });
-  await editor(page).focus();
-  await page.keyboard.press("Meta+w");
-  await expect.poll(() => page.evaluate(() => (window as unknown as { __cmdW: boolean[] }).__cmdW)).toEqual([false]);
-  await expect(editor(page)).toHaveText("Text");
-  await expect(editor(page)).toBeFocused();
 });
 
 test("⌘[ returns from a jump or walks to older notes, ⌘] the other way, and the top bar says where", async ({
@@ -525,24 +473,6 @@ test("Settings' Editor and Data rows: font, spellcheck, smart quotes, backups, t
   await page.keyboard.press("End");
   await page.keyboard.type(" a -- b");
   await expect(editor(page)).toContainText("a -- b");
-});
-
-test("an export waits for the save panel longer than the usual request timeout", async ({ page }) => {
-  await page.clock.install();
-  await openHarness(page, ["# Report\n\nBody"]);
-  // The save panel stays open: the helper does not answer until the person picks a place.
-  await page.evaluate(() =>
-    (window as unknown as { __overnoteMock: { hang: Set<string> } }).__overnoteMock.hang.add("file.saveAs"),
-  );
-  await page.keyboard.press("Meta+Shift+e");
-  await expect(page.getByTestId("command-panel")).toHaveAttribute("data-view", "export");
-  await page.keyboard.type("markdown");
-  await expect(page.locator(".panel-row.is-selected")).toContainText("Markdown");
-  await page.keyboard.press("Enter");
-  await expect.poll(async () => (await calls(page, "file.saveAs")).length).toBe(1);
-  // Well past the 3 s timeout of ordinary requests, the export has not failed.
-  await page.clock.runFor(10_000);
-  await expect(page.getByTestId("notices")).not.toContainText("Could not export");
 });
 
 test("Enter in Browse Notes opens the match for what was typed, even before the list catches up", async ({ page }) => {

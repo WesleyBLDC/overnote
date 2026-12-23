@@ -159,7 +159,7 @@ The steps are in [`../install.md`](../install.md) and section 9 of [`../architec
 ## 7. Testing layers
 
 - **Core:** the serialization fixture runner over `packages/core/tests/fixtures/` and a shared fold corpus that the Swift side also checks.
-- **Units:** helper unit tests (`helper/test.sh`), extension unit tests for launcher and cursor logic, and editor unit tests.
+- **Units:** helper unit tests (`helper/test.sh`), extension unit tests for the launcher and update check, and editor and core unit tests.
 - **Editor end to end:** Playwright with WebKit against the browser harness and its mock bridge (`editor/src/dev/mockBridge.ts`), plus `editor/tests/real-helper.spec.ts`, which runs the shipped editor build against a real headless helper through the `test.asBridge` hook.
 - **Helper and commands end to end:** `scripts/smoke-helper.sh` over the real socket, and `src/__tests__/commands.e2e.test.ts` for the Raycast commands' data layer.
 - **Install and update:** `scripts/e2e-update.sh`, headless, against temporary folders.

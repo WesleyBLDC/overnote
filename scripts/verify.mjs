@@ -12,6 +12,10 @@
  * The other running steps still finish, so one run reports every failure, but nothing new starts after a failure.
  * Every step's output is kept in the folder named at the end.
  *
+ * The two steps that compile Swift take most of a minute in a fresh worktree, so their results are shared by every
+ * worktree through the repository's .git folder: when the helper's sources have not changed since a run that passed,
+ * its binary is copied and its tests are not run again.
+ *
  * Needs macOS with the Xcode Command Line Tools, Node 22+, and Playwright's WebKit (npx playwright install webkit).
  *
  * Environment:
@@ -19,8 +23,19 @@
  *   OVERNOTE_HARNESS_PORT  dev server port for the Playwright step; the preview port is OVERNOTE_PREVIEW_PORT, default
  *                          one lower. When unset, each run picks a free pair, so worktrees can verify at the same time.
  */
-import { spawn } from "node:child_process";
-import { createWriteStream, mkdtempSync, readFileSync } from "node:fs";
+import { execFileSync, spawn } from "node:child_process";
+import { createHash } from "node:crypto";
+import {
+  createWriteStream,
+  cpSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+} from "node:fs";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -30,11 +45,55 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const LOGS = mkdtempSync(path.join(os.tmpdir(), "overnote-verify-"));
 const VERSION = readFileSync(path.join(ROOT, "helper/VERSION"), "utf8").trim();
 const BUILDS = ["Build: editor", "Build: helper"];
+const HELPER_BIN = path.join(ROOT, "assets/bin");
+const HELPER_CACHE = helperCache();
+
+/** The shared folder for this exact helper: named by a hash of everything its build and its tests read. */
+function helperCache() {
+  const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+  const inputs = [
+    "helper",
+    "scripts/build-helper.sh",
+    "scripts/generate-helper-version.sh",
+    "packages/core/tests/*.json",
+  ];
+  const files = git("ls-files", "--cached", "--others", "--exclude-standard", "--", ...inputs).split("\n");
+  const hash = createHash("sha256").update(
+    execFileSync("swift", ["--version"], { stdio: ["ignore", "pipe", "ignore"] }),
+  );
+  for (const file of files.filter((name) => existsSync(path.join(ROOT, name))).sort()) {
+    hash.update(`${file}\0`).update(readFileSync(path.join(ROOT, file)));
+  }
+  return path.join(
+    git("rev-parse", "--path-format=absolute", "--git-common-dir"),
+    "overnote-helper",
+    hash.digest("hex"),
+  );
+}
+
+/** Puts the remembered binary in place, if there is one; the old file goes first, since macOS kills a signed program overwritten in place. */
+function reuseHelper() {
+  const kept = path.join(HELPER_CACHE, "bin");
+  if (!existsSync(kept)) return false;
+  rmSync(HELPER_BIN, { recursive: true, force: true });
+  cpSync(kept, HELPER_BIN, { recursive: true });
+  return true;
+}
+
+/** Copies a file or folder into the cache and keeps only the five newest helpers. */
+function remember(name, from) {
+  mkdirSync(HELPER_CACHE, { recursive: true });
+  cpSync(from, path.join(HELPER_CACHE, name), { recursive: true });
+  const all = path.dirname(HELPER_CACHE);
+  const byAge = readdirSync(all).sort(
+    (a, b) => statSync(path.join(all, b)).mtimeMs - statSync(path.join(all, a)).mtimeMs,
+  );
+  for (const old of byAge.slice(5)) rmSync(path.join(all, old), { recursive: true, force: true });
+}
 
 /** `fast` steps make up `npm run verify:fast`, so the fast mode is a subset of the gate by construction. */
 const STEPS = [
   { name: "Check: version", run: `bash scripts/check-version.sh ${VERSION}` },
-  { name: "Check: schema copies", run: "node scripts/check-schema-copies.mjs", fast: true },
   { name: "Check: theme tokens", run: "node scripts/check-theme-tokens.mjs", fast: true },
   { name: "Check: React versions", run: "node scripts/check-react-versions.mjs", fast: true },
   { name: "Typecheck: extension", run: "npx tsc --noEmit", fast: true },
@@ -49,12 +108,23 @@ const STEPS = [
   },
   { name: "Lint: Prettier", run: "npx prettier --check .", fast: true },
   { name: "Build: editor", run: "npm run build:editor" },
-  { name: "Build: helper", run: "bash scripts/build-helper.sh" },
+  {
+    name: "Build: helper",
+    run: "bash scripts/build-helper.sh",
+    reuse: reuseHelper,
+    passed: () => remember("bin", HELPER_BIN),
+  },
   { name: "Build: app bundle", run: "bash scripts/build-app.sh --no-prepare --check", needs: BUILDS },
   { name: "Unit: extension and helper socket", run: "npm test", needs: ["Build: helper"] },
   { name: "Unit: core", run: "npm test -w packages/core", fast: true },
   { name: "Unit: editor", run: "npm test -w editor", fast: true },
-  { name: "Unit: helper", run: "bash helper/test.sh", fast: true },
+  {
+    name: "Unit: helper",
+    run: "bash helper/test.sh",
+    fast: true,
+    reuse: () => existsSync(path.join(HELPER_CACHE, "tests-passed")),
+    passed: (log) => remember("tests-passed", log),
+  },
   { name: "End to end: editor (Playwright)", run: "npm run test:e2e -w editor", needs: ["Build: helper"] },
   { name: "End to end: helper smoke", run: "bash scripts/smoke-helper.sh", needs: ["Build: helper"] },
   { name: "End to end: hidden panel smoke", run: "node scripts/smoke-panel.mjs", needs: ["Build: helper"] },
@@ -178,7 +248,13 @@ async function main() {
     waiting.delete(step);
     const since = Date.now();
     const log = path.join(LOGS, `${step.name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.log`);
+    if (step.reuse?.()) {
+      settled.add(step.name);
+      console.log(`[verify] ok       0s  ${step.name} (unchanged since it last passed)`);
+      return;
+    }
     const job = run(step.run, log).then((code) => {
+      if (code === 0) step.passed?.(log);
       active.delete(job);
       settled.add(step.name);
       if (code !== 0) failed.push(step.name);

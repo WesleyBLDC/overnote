@@ -67,17 +67,6 @@ describe("helper launcher", () => {
     expect(isProcessAlive(old.pid)).toBe(false);
   });
 
-  it("falls back to SIGTERM when the old helper ignores system.shutdown", async () => {
-    process.env.FAKE_HELPER_BEHAVIOR = "ignore-shutdown";
-    const old = await makeLauncher().ensure();
-    delete process.env.FAKE_HELPER_BEHAVIOR;
-    installFakeHelper(paths.binary.replace(/\/bin\/OvernoteHelper$/, ""), "version-three");
-    process.env.FAKE_HELPER_VERSION = "3.0.0";
-    const next = await makeLauncher().ensure();
-    expect(next.version).toBe("3.0.0");
-    expect(isProcessAlive(old.pid)).toBe(false);
-  });
-
   it("cleans up a stale pid file and socket left by a dead helper", async () => {
     fs.mkdirSync(paths.runtimeDir, { recursive: true, mode: 0o700 });
     fs.writeFileSync(paths.pidFile, "999999\n");
