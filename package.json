@@ -157,7 +157,6 @@
     "test": "vitest run",
     "verify": "node scripts/verify.mjs",
     "verify:fast": "node scripts/verify.mjs --fast",
-    "check": "npm run verify:fast",
     "install-extension": "bash scripts/install-extension.sh",
     "update-extension": "bash scripts/update-extension.sh",
     "prepare-store": "bash scripts/prepare-store.sh",

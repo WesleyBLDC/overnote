@@ -18,12 +18,8 @@ process.env.OVERNOTE_EDITOR_OUT_DIR ||= path.join(os.tmpdir(), "overnote-editor-
 export default defineConfig({
   testDir: "tests",
   fullyParallel: true,
-  // CI=true (if a runner ever sets it) uses 3 workers; locally Playwright picks its default.
-  workers: process.env.CI ? 3 : undefined,
-  forbidOnly: Boolean(process.env.CI),
   retries: 0,
-  // CI=true also writes an HTML report.
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : [["list"]],
+  reporter: "list",
   use: {
     baseURL: HARNESS_ORIGIN,
     // Off, because recording slows each step enough to hide races; rerun a failing test with `--trace on`.

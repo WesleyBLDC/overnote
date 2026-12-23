@@ -78,7 +78,7 @@ Add `?seed=empty` to the URL to start with no notes.
 | `design/overnote/` | The finalized design handoff, kept as delivered: `SPEC.md`, the board images in `screens/`, the tokens in `tokens/`, reference HTML, icons, fonts, and the logo kit; the editor's `editor/src/styles/theme.css` carries its tokens |
 | `metadata/` | Raycast Store screenshots, used by `scripts/prepare-store.sh` |
 | `assets/` | Copies of the logo kit's files: the extension icon (`extension-icon.png`, 512 px), the app icon master (`brand/overnote-logo-1024.png`), and the menu bar template (`brand/menubar/`); the editor and helper builds are generated, not committed |
-| `.github/` | CI (`workflows/ci.yml`, the fast checks), the tag release (`workflows/release.yml`), issue forms, the pull request template, and Dependabot for the action pins |
+| `.github/` | The tag release (`workflows/release.yml`), issue forms, the pull request template, and Dependabot for the action pins |
 | `media/` | README product shots (`npm run shots:readme`; see Screenshots below) |
 | `scripts/readme-shots.mjs`, `scripts/ui-shots.mjs` | Regenerate `media/*.png`, and picture every screen for review (`npm run shots:ui`); both start the harness through `harness-server.mjs` |
 
@@ -119,8 +119,7 @@ Overnote has few unit tests and many end-to-end tests.
 - A feature is done when its end-to-end test passes, not when its unit tests pass.
 
 Testing targets macOS on Apple silicon only; Intel Macs and other platforms are not tested.
-`npm run verify` is the gate, and it runs locally.
-CI (`.github/workflows/ci.yml`) runs only the fast subset, `npm run verify:fast`, on every pull request and every push to `main`, on a GitHub macOS runner; a green CI run does not replace the full local gate.
+`npm run verify` is the only gate, and it runs locally: GitHub runs no checks on pull requests, only the release build on a tag.
 Run the whole suite with one command:
 
 ```sh
@@ -132,7 +131,7 @@ npm run verify
 Steps that do not depend on each other run side by side, so it takes about 30 seconds once the helper has been built.
 A passing step prints one line and a failing one prints its output; every failure of the run is reported, and the full logs stay in the folder named at the end.
 Add words from a step's name to run only those steps and what they need, for example `npm run verify -- smoke`.
-For the editing loop, `npm run verify:fast` (alias `npm run check`) runs only the steps marked `fast` in `scripts/verify.mjs`: the guards, the three typechecks, ESLint, Stylelint, Prettier, the core fixtures, and the editor and helper unit tests.
+For the editing loop, `npm run verify:fast` runs only the steps marked `fast` in `scripts/verify.mjs`: the guards, the three typechecks, ESLint, Stylelint, Prettier, the core fixtures, and the editor and helper unit tests.
 It is a subset of the gate by construction and never replaces it before landing.
 Playwright needs only WebKit, the engine of the native panel.
 The panel window check (`scripts/e2e-window.sh`) shows the panel on screen and needs a logged in GUI session, so it is skipped for now and `npm run verify` does not run it.
@@ -171,11 +170,12 @@ Before landing a new or changed spec, run it with `npx playwright test <spec> --
 ## Style
 
 - Formatting and linting follow `npm run lint` (`ray lint`: Raycast's manifest checks, ESLint, and Prettier) for the extension in `src/`.
-- The editor and `@overnote/core` use the root `eslint.config.js`, with typescript-eslint and the React hooks rules: `npx eslint editor packages/core`.
+- ESLint covers all the code with the root `eslint.config.js`: `npx eslint src scripts editor packages/core`.
+  The extension keeps Raycast's config, and the editor and `@overnote/core` use typescript-eslint and the React hooks rules.
 - Stylesheets use Stylelint (`stylelint.config.mjs`): the recommended rules catch mistakes such as duplicate selectors, and `overnote/editor-scope` keeps note content styles in `editor/src/styles/editor.css` scoped to `.note-editor`, and every other stylesheet out of the editor.
 - Prettier formats the whole repository with one config: `npx prettier --check .` (verify runs it), and `npx prettier --write .` to fix.
 - `.editorconfig` mirrors those settings for editors, and Swift keeps a four space indent.
-- Claude Code sessions opened in this repo format every file they edit with Prettier, through the hook in `.claude/settings.json`.
+- Claude Code sessions opened in this repo format every file they edit with Prettier, worktrees included, through `.claude/hooks/format.sh`.
 - Markdown files are not formatted by Prettier (`.prettierignore`), and the serialization fixtures and benchmark results are never reformatted.
 - In Markdown docs, put each sentence on its own line, and do not use dashes as punctuation (hyphens in compound words are fine).
 
