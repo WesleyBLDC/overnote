@@ -9,6 +9,8 @@ import {
   docToMarkdown,
   docToPlainText,
   type JSONContent,
+  noteLink,
+  noteLinkTarget,
   type NoteId,
   type PanelPlacement,
   rpc,
@@ -28,7 +30,6 @@ import { filterSlashItems, type SlashItem } from "../editor/slash";
 import { recordEmojiUse } from "../editor/emoji";
 import { setTriggerKeys, type TriggerMatch } from "../editor/triggers";
 import { EmojiPicker, type EmojiPickerHandle } from "./EmojiPicker";
-import { noteDeeplink } from "../lib/deeplink";
 import { exportFileName } from "../lib/fileName";
 import { matches, pinSlot } from "../lib/keys";
 import { stepZoom, zoomLabel } from "../lib/zoom";
@@ -164,9 +165,13 @@ export function App({ api }: { api: Api }) {
       ),
     [api, notify],
   );
+  // Links to notes open here, in the panel; the session that opens them is made further down, from the editor.
+  const openNoteRef = useRef<(id: NoteId) => void>(() => undefined);
   const openUrl = useCallback(
     (href: string) => {
-      api.app.openURL(href).catch(() => notify("Failed to open link", "error"));
+      const noteId = noteLinkTarget(href);
+      if (noteId) openNoteRef.current(noteId);
+      else api.app.openURL(href).catch(() => notify("Failed to open link", "error"));
     },
     [api, notify],
   );
@@ -254,6 +259,20 @@ export function App({ api }: { api: Api }) {
     return new NoteSession({ api, editor: port, notice: notify });
   }, [api, notify, editor]);
   const state = useSyncExternalStore(session.subscribe, session.getState);
+  /** A link in a note, or a note another app asked for: shows it, over whatever panel is open. */
+  const openNote = useCallback(
+    (id: NoteId) => {
+      setPanel(null);
+      session.openLinked(id).then(
+        (found) => (found ? focusEditorNow(editor) : notify("That note was deleted.", "error")),
+        () => notify("Could not open the note. Try again.", "error"),
+      );
+    },
+    [editor, notify, session],
+  );
+  useEffect(() => {
+    openNoteRef.current = openNote;
+  }, [openNote]);
 
   // Edits, caret moves, and blur reach the session.
   useEffect(() => {
@@ -310,7 +329,7 @@ export function App({ api }: { api: Api }) {
 
   useEffect(() => {
     const offs = [
-      api.on("note.open", ({ id }) => void session.handleNoteOpen(id)),
+      api.on("note.open", ({ id }) => openNote(id)),
       api.on("note.new", ({ note }) => void session.handleNoteNew(note)),
       api.on("notes.changed", ({ ids }) => void session.handleNotesChanged(ids)),
       api.on("window.didShow", () => {
@@ -341,7 +360,7 @@ export function App({ api }: { api: Api }) {
       window.removeEventListener("beforeunload", onUnload);
       window.removeEventListener("blur", onUnload);
     };
-  }, [api, editor, session]);
+  }, [api, editor, openNote, session]);
 
   useEffect(() => {
     void loadGrammars(lowlight, editor);
@@ -502,11 +521,11 @@ export function App({ api }: { api: Api }) {
   const createQuicklink = useCallback(() => {
     const id = session.getState().current?.id;
     if (!id) return;
-    void copyText(noteDeeplink(id)).then(
+    void copyText(noteLink(id, host)).then(
       () => notify("Deeplink copied. Open Create Quicklink in Raycast and paste it as the link."),
       () => undefined,
     );
-  }, [copyText, notify, session]);
+  }, [copyText, host, notify, session]);
 
   const pinned = state.current?.pinned !== null && state.current?.pinned !== undefined;
 
@@ -602,7 +621,7 @@ export function App({ api }: { api: Api }) {
           icon: "link",
           run: () =>
             currentNote &&
-            void copyText(noteDeeplink(currentNote.id)).then(
+            void copyText(noteLink(currentNote.id, host)).then(
               () => notify("Copied deeplink", "success"),
               () => undefined,
             ),

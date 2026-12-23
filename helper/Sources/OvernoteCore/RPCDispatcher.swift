@@ -66,6 +66,15 @@ public final class RPCDispatcher: Sendable {
         }
     }
 
+    /// Overnote.app was handed an `overnote://` link: shows the note it names. A note that is gone still gets the panel
+    /// and `note.open`, so the editor can say so; any other `overnote://` link only shows the panel.
+    public func openNoteLink(_ url: URL) async {
+        guard let id = NoteLink.noteId(in: url) else { return await host.showWindow() }
+        if (try? await handle(method: "window.show", params: ["noteId": .string(id)], source: .socket)) != nil { return }
+        await host.emit("note.open", ["id": .string(id)])
+        await host.showWindow()
+    }
+
     private func route(method: String, params p: Params, source: RPCSource) async throws -> JSONValue {
         switch method {
         // MARK: system

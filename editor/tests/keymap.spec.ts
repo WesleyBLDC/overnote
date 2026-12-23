@@ -289,9 +289,57 @@ test("⌘W is left to the helper's menu item: the editor never swallows it", asy
   await expect(editor(page)).toBeFocused();
 });
 
+test("a link to a note opens it here, in either form, and says when that note was deleted", async ({ page }) => {
+  await openHarness(page, ["Target one\n\nbody", "Target two\n\nbody", "Links"]);
+  const ids = Object.fromEntries((await storedNotes(page)).map((note) => [note.title, note.id]));
+  const raycast = `raycast://extensions/wesleybldc/overnote/toggle-notes?context=${encodeURIComponent(JSON.stringify({ id: ids["Target two"] }))}`;
+  await editor(page).focus();
+  await page.keyboard.press("Meta+ArrowDown");
+  for (const href of [`overnote://note/${ids["Target one"]}`, raycast]) {
+    await page.keyboard.press("Enter");
+    await page.keyboard.type(`[link](${href})`);
+  }
+  await expect(editor(page).locator("a")).toHaveCount(2);
+
+  for (const [at, title] of [
+    [0, "Target one"],
+    [1, "Target two"],
+  ] as const) {
+    await editor(page)
+      .locator("a")
+      .nth(at)
+      .click({ modifiers: ["Meta"] });
+    await expect(editor(page)).toContainText(title);
+    await page.keyboard.press("Meta+[");
+    await expect(editor(page)).toContainText("Links");
+  }
+  expect(await calls(page, "app.openURL")).toEqual([]);
+
+  // A deleted note: this one stays, with a word about it. An app link from outside goes the same way, over Search.
+  await page.evaluate(
+    (id) =>
+      (
+        window as unknown as { __overnoteMock: { store: { dispatch(method: string, params: unknown): unknown } } }
+      ).__overnoteMock.store.dispatch("notes.delete", { id }),
+    ids["Target one"],
+  );
+  await editor(page)
+    .locator("a")
+    .first()
+    .click({ modifiers: ["Meta"] });
+  await expect(page.getByTestId("notices")).toContainText("That note was deleted.");
+  await expect(editor(page)).toContainText("Links");
+  await page.keyboard.press("Meta+p");
+  await expect(page.getByTestId("command-panel")).toBeVisible();
+  await emit(page, "note.open", { id: ids["Target two"] });
+  await expect(page.getByTestId("command-panel")).toHaveCount(0);
+  await expect(editor(page)).toContainText("Target two");
+});
+
 test("⇧⌘D and ⌘K copy the note deeplink; ⇧⌘L copies it for Create Quicklink", async ({ page }) => {
   await openHarness(page, ["# Report\n\nBody"]);
   const id = (await storedNotes(page))[0]!.id;
+  // The harness stands in for the Raycast extension here, so the link is the one the extension opens.
   const expected = `raycast://extensions/wesleybldc/overnote/toggle-notes?context=${encodeURIComponent(JSON.stringify({ id }))}`;
   const lastCopy = async () => (await calls(page, "clipboard.copy")).at(-1)?.params.text;
 
@@ -504,6 +552,12 @@ test("the red dot and ⌘M minimize (hide); Overnote.app alone lists Quit Overno
   await page.keyboard.press("Escape");
 
   await openHarness(page, ["Quit note"], "host=app");
+  // In Overnote.app, Copy Deeplink gives the app's own link.
+  await page.keyboard.press("Meta+Shift+d");
+  const id = (await storedNotes(page))[0]!.id;
+  await expect
+    .poll(async () => (await calls(page, "clipboard.copy")).at(-1)?.params.text)
+    .toBe(`overnote://note/${id}`);
   await page.keyboard.press("Meta+k");
   await expect(page.getByTestId("action-quit")).toBeVisible();
   await page.keyboard.type("quit");

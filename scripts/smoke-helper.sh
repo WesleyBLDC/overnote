@@ -431,6 +431,26 @@ const lastEvent = async (name) => (await events()).filter((e) => e.event === nam
   assert.deepEqual(await call("window.hide"), { visible: false });
   ok("events: note.new on create with show, notes.changed, note.open on window.show");
 
+  // What Overnote.app does with a link: shows the note, tells the editor when it is gone, and never reads any
+  // other overnote:// link (the editor page is overnote://app/) as a note.
+  const openLink = async (url) => {
+    await call("window.hide");
+    const before = (await events("note.open")).length;
+    await call("test.openLink", { url });
+    assert.equal(await call("test.visible"), true);
+    return (await events("note.open")).slice(before).map((event) => event.payload.id);
+  };
+  assert.deepEqual(await openLink(`overnote://note/${loose.id}`), [loose.id]);
+  assert.deepEqual(await openLink(`OVERNOTE://note/${loose.id.toLowerCase()}/`), [loose.id]);
+  assert.equal((await call("notes.windowData")).current.id, loose.id);
+  const gone = "01ARZ3NDEKTSV4RRFFQ69G5FAV";
+  assert.deepEqual(await openLink(`overnote://note/${gone}`), [gone]);
+  assert.equal((await call("notes.windowData")).current.id, loose.id);
+  for (const other of ["overnote://", "overnote://app/index.html", `overnote://app/${loose.id}`, "overnote://note/nope"])
+    assert.deepEqual(await openLink(other), []);
+  await call("window.hide");
+  ok("links: overnote://note/<id> shows the note, a missing one is announced, and others only show the panel");
+
   // ---- concurrency and framing
   const workers = await Promise.all(Array.from({ length: 8 }, async (_, worker) => {
     const client = connect();
