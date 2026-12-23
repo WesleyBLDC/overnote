@@ -16,6 +16,7 @@
 - Protocol changes update `docs/architecture.md` in the same change as the code, with a protocol version bump.
 - `main` only moves through a merged pull request: work on a branch and open one; never push to `main` or force push.
   To catch up with `main`, merge `origin/main` into the branch rather than rebasing a pushed branch.
+- `prosemirror-view` and `prosemirror-flat-list` are pinned exactly, since `prosemirror-view` 1.45.0 drops a typed space after a failed autosave; move them together, and only when `autosave.spec.ts` passes.
 - Prettier formats every file it supports; Claude Code's hook formats each edited file, and other agents run `npx prettier --write <files>`.
 - Prose: no dashes as punctuation (hyphens in compound words are fine), and one sentence per line in Markdown.
 

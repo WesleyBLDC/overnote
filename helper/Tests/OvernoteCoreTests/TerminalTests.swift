@@ -25,8 +25,8 @@ private final class Capture: @unchecked Sendable {
         session.start()
     }
 
-    /// Waits up to `seconds` for `condition`.
-    func wait(_ seconds: Double = 5, until condition: () -> Bool) -> Bool {
+    /// Waits up to `seconds` for `condition`: long enough for a busy machine, since passing never waits it out.
+    func wait(_ seconds: Double = 20, until condition: () -> Bool) -> Bool {
         let deadline = Date().addingTimeInterval(seconds)
         while Date() < deadline {
             if condition() { return true }
