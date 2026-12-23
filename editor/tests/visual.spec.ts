@@ -125,7 +125,7 @@ for (const scheme of ["light", "dark"] as const) {
   });
 }
 
-test("Geist and Geist Mono are bundled, loaded, and used for the note, the chrome, code, and keycaps", async ({
+test("Geist and Geist Mono are bundled, loaded, and used for the note, the chrome, and code; shortcuts use the system font", async ({
   page,
 }) => {
   const requests: string[] = [];
@@ -151,7 +151,8 @@ test("Geist and Geist Mono are bundled, loaded, and used for the note, the chrom
   });
   expect(fonts.sans && fonts.sansItalic && fonts.mono).toBe(true);
   for (const key of ["note", "title"] as const) expect(fonts[key]).toMatch(/^"?Geist"?,/);
-  for (const key of ["code", "chip", "keycap"] as const) expect(fonts[key]).toMatch(/^"?Geist Mono"?,/);
+  for (const key of ["code", "chip"] as const) expect(fonts[key]).toMatch(/^"?Geist Mono"?,/);
+  expect(fonts.keycap).toMatch(/^-apple-system,/);
   // The faces come from the editor's own origin, never from a font service.
   const fontRequests = requests.filter((url) => url.includes(".woff2"));
   expect(fontRequests.length).toBeGreaterThan(0);

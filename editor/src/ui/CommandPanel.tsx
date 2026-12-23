@@ -16,7 +16,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import type { Api } from "../bridge/api";
 import { fuzzyScore } from "../editor/slash";
 import { revealSelected } from "../lib/motion";
-import { wordLabel } from "../lib/count";
+import { formatCount, wordLabel } from "../lib/count";
 import { relativeTime } from "../lib/relativeTime";
 import { allActionsMenu, leafActions, type MenuEntry } from "../search/menu";
 import { Highlight, snippetAround } from "../search/Highlight";
@@ -75,7 +75,7 @@ interface CommandPanelProps {
 
 /** The key actions row (SPEC §7): five fixed chips, by action id, with their short names. */
 const KEY_ACTIONS: { id: string; label: string; icon: IconName }[] = [
-  { id: "new", label: "New", icon: "edit" },
+  { id: "new", label: "New", icon: "newNote" },
   { id: "pin", label: "Pin", icon: "pin" },
   { id: "deeplink", label: "Copy link", icon: "link" },
   { id: "terminal", label: "Terminal", icon: "terminal" },
@@ -163,6 +163,8 @@ export function CommandPanel(props: CommandPanelProps) {
     },
   );
   const browse = { items: notes.items, cursor: notes.cursor };
+  // The list loads in pages, so the footer asks for the whole count instead of counting what has loaded.
+  const allNotes = useOrderedQuery(view === "browse" ? `count#${version}` : null, () => api.notes.count()).value?.count;
   const browseStatus = notes.status;
   const retryBrowse = notes.retry;
 
@@ -376,7 +378,7 @@ export function CommandPanel(props: CommandPanelProps) {
             data-testid="browse-row"
             onClick={() => openNote(note.id)}
           >
-            <Icon name="browse" />
+            <Icon name="note" />
             <div className="panel-row-text">
               <span className="panel-row-title">
                 <Highlight text={title} query={q} />
@@ -402,7 +404,7 @@ export function CommandPanel(props: CommandPanelProps) {
           data-testid="search-create"
           onClick={createNote}
         >
-          <Icon name="edit" />
+          <Icon name="newNote" />
           <span className="panel-row-title">{`New note “${q}”`}</span>
           <Keys shortcut="⌘↩" />
         </div>
@@ -543,7 +545,8 @@ export function CommandPanel(props: CommandPanelProps) {
               onMouseDown={(event) => event.preventDefault()}
               onClick={(event) => (sortAnchor ? closeSortMenu() : setSortAnchor(event.currentTarget))}
             >
-              {sortLabel(sort.field)} ▾
+              {sortLabel(sort.field)}
+              <Icon name="chevronDown" />
             </button>
           ) : null}
           {view === "browse" && sortAnchor ? (
@@ -699,7 +702,7 @@ export function CommandPanel(props: CommandPanelProps) {
               <kbd>⌘⌫</kbd> Delete
             </span>
             <span className="search-footer-count">
-              {`${browse.items.length}${browse.cursor ? "+" : ""} ${browse.items.length === 1 && !browse.cursor ? "note" : "notes"}`}
+              {noteCount(q ? undefined : allNotes, browse.items.length, browse.cursor !== null)}
             </span>
           </div>
         ) : null}
@@ -717,6 +720,13 @@ export function CommandPanel(props: CommandPanelProps) {
       </div>
     </div>
   );
+}
+
+/** "88 notes": the known total, or the rows loaded so far with a "+" while more match. */
+function noteCount(total: number | undefined, loaded: number, more: boolean): string {
+  const count = total ?? loaded;
+  const open = total === undefined && more;
+  return `${formatCount(count)}${open ? "+" : ""} ${count === 1 && !open ? "note" : "notes"}`;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;

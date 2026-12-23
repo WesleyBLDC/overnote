@@ -243,6 +243,17 @@ function backupLabel(at: number, now = Date.now()): string {
 /** A home folder path shortened the way Finder's Go To Folder takes it: `~/Library/…`. */
 const tildePath = (path: string) => path.replace(/^\/Users\/[^/]+/, "~");
 
+/** A path that gives up its middle when it has to shorten, so the last folder always shows. */
+function FolderPath({ path }: { path: string }) {
+  const cut = path.lastIndexOf("/");
+  return (
+    <>
+      <span title={path}>{path.slice(0, cut)}</span>
+      <span title={path}>{path.slice(cut)}</span>
+    </>
+  );
+}
+
 interface SettingsPageProps {
   api: Api;
   settings: Settings;
@@ -338,8 +349,9 @@ export function SettingsPage(props: SettingsPageProps) {
 
   const detail = (row: SettingRow) => {
     if (row.kind !== "action") return null;
-    if (row.action === "revealFolder") return data.folder ? tildePath(data.folder) : null;
-    if (row.action === "backup") return data.lastBackup ? `Last: ${backupLabel(data.lastBackup)}` : "None yet";
+    if (row.action === "revealFolder") return data.folder ? <FolderPath path={tildePath(data.folder)} /> : null;
+    if (row.action === "backup")
+      return <span>{data.lastBackup ? `Last: ${backupLabel(data.lastBackup)}` : "None yet"}</span>;
     return null;
   };
 

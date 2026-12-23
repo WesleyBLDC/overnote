@@ -194,6 +194,11 @@
   --font-weight-label: 600;
   --font-weight-strong: 650;
   --line-height-code: 1.65;
+  /*
+   * Keyboard shortcuts use the system font, as macOS menus do. Geist and Geist Mono draw ↩ and ⇧ in shapes that do not
+   * read as the keys, and lack some of the others, so a shortcut would mix two fonts.
+   */
+  --font-keys: -apple-system, BlinkMacSystemFont, "SF Pro Text", sans-serif;
 
   /* ---- note content (board 10): line heights by role, and the vertical rhythm ---- */
   --line-height-title: 1.3;
@@ -297,10 +302,20 @@
   --corner-clearance: 12px;
   /* Search (board 07): the box, its field, key action chips, and rows. */
   --search-width: calc(700rem / 14);
+  /*
+   * Every row of Search starts and ends on this line: the field, the chips, the section titles, the rows' content, and
+   * the footer. A row's fill reaches out to --search-row-inset, and its padding brings its content back to the line.
+   */
+  --search-gutter: calc(16rem / 14);
+  --search-row-inset: calc(6rem / 14);
+  /* The note dimmed behind Search, so the box reads as the only thing in front (the board dims it too). */
+  --search-scrim: rgba(0, 0, 0, 0.14);
   --search-max-height: calc(520rem / 14);
   --search-list-width: calc(270rem / 14);
   --search-field-height: calc(56rem / 14);
   --font-size-search: calc(21rem / 14);
+  /* In a narrow panel, where 21 px would cut the field's hint short. */
+  --font-size-search-compact: calc(17rem / 14);
   --search-chip-height: calc(30rem / 14);
   --radius-search-chip: calc(9rem / 14);
   --radius-search-row: calc(10rem / 14);
@@ -364,6 +379,7 @@
     --panel-shadow: 0 14px 40px rgba(0, 0, 0, 0.22), 0 0 0 0.5px rgba(255, 255, 255, 0.14);
     --shadow-island: 0 6px 18px rgba(0, 0, 0, 0.35), 0 0 0 0.5px var(--border-strong);
     --search-chip-fill: rgba(255, 255, 255, 0.07);
+    --search-scrim: rgba(0, 0, 0, 0.4);
     --tile-fill: rgba(255, 255, 255, 0.08);
     --toast-action-fill: rgba(255, 255, 255, 0.1);
     --toggle-off-track: #3a3a3e;

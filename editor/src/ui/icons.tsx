@@ -4,7 +4,6 @@ import type { ReactElement } from "react";
 const paths: Record<string, ReactElement> = {
   plus: <path d="M8 3v10M3 8h10" />,
   minus: <path d="M3 8h10" />,
-  browse: <path d="M3 4h10M3 8h10M3 12h6" />,
   /* The corner count glyphs (design icons words.svg and chars.svg, 16 point grid, 1.5 point stroke). */
   words: <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h7" />,
   characters: <path d="M4.5 12.5 8 3.5l3.5 9M5.8 9.5h4.4" />,
@@ -49,12 +48,18 @@ const paths: Record<string, ReactElement> = {
   collapse: <path d="M13.5 6.5h-4v-4M2.5 9.5h4v4M9.5 6.5l4-4M6.5 9.5l-4 4" />,
 };
 
-/** Toolbar icons from the editor board: drawn on a 24 point grid, shown at 17 points with a 1.6 point stroke. */
+/** The design's own icons (design/overnote/icons), drawn on a 24 point grid; the toolbar shows them at 17 points. */
 const toolbarPaths: Record<string, ReactElement> = {
   terminal: (
     <>
       <rect x="3" y="4.5" width="18" height="15" rx="3" />
       <path d="M7.5 9.5l2.8 2.5-2.8 2.5M12.5 15h4" />
+    </>
+  ),
+  note: (
+    <>
+      <rect x="5" y="3.5" width="14" height="17" rx="3" />
+      <path d="M8.5 9h7M8.5 12.5h7M8.5 16h4" />
     </>
   ),
   notes: (
