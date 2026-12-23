@@ -388,10 +388,10 @@ Purge rule: on startup, and every 24 h while running, notes with `deletedAt` str
 - Lifecycle: closing the drawer only hides it; after 5 minutes closed the editor sends `term.close`, and the next open attaches again with fresh history.
   On `term.exit` the drawer says so, and the next key starts the program again.
 - The helper overlays an invisible 12 pt drag strip along the panel's top edge; the editor keeps about 12 pt of non-interactive top padding.
-- ⌘[ and ⌘] make one of three moves, named in `editor/src/session/history.ts`, which keeps two in-memory stacks of jumps (cap 100).
+- ⌘[ (forward) and ⌘] (back) make one of three moves, named in `editor/src/session/history.ts`, which keeps two in-memory stacks of jumps (cap 100).
   A jump (Search, a link, a pin, a new note) pushes the note it leaves on the back stack and clears forward.
-  A return (⌘[) or a repeat (⌘]) moves along those stacks.
-  With no jump to return from or repeat, the key walks: ⌘[ to `nextNoteId` (older) and ⌘] to `previousNoteId` (newer), which clears both stacks, so the other key always undoes the last one and pressing one key again never loops.
+  A return (⌘]) or a repeat (⌘[) moves along those stacks.
+  With no jump to return from or repeat, the key walks: ⌘] to `nextNoteId` (older) and ⌘[ to `previousNoteId` (newer), which clears both stacks, so the other key always undoes the last one and pressing one key again never loops.
   The top bar then shows `position` of `total` for 1.2 s ("3 of 88", "Latest of 88").
   Deleted ids are removed from both stacks.
 - Every switch calls `notes.touchAccessed` and `notes.setCurrentNote` after flushing pending edits (a failed flush cancels the switch).

@@ -561,7 +561,7 @@ export function App({ api }: { api: Api }) {
     [editor, openLink],
   );
 
-  // ⌘[ and ⌘]: the step, and the top bar's "3 of 88" until a moment after the last one.
+  // ⌘[ (forward) and ⌘] (back): the step, and the top bar's "3 of 88" until a moment after the last one.
   const [step, setStep] = useState<NoteStep | null>(null);
   const [stepVisible, setStepVisible] = useState(false);
   useEffect(() => {
@@ -742,14 +742,14 @@ export function App({ api }: { api: Api }) {
       }
       if (matches(event, { code: "KeyL", meta: true, shift: true })) return run(h.createQuicklink);
       if (
-        matches(event, { code: "BracketLeft", meta: true }) ||
+        matches(event, { code: "BracketRight", meta: true }) ||
         matches(event, { code: "ArrowDown", meta: true, alt: true })
       ) {
         if (h.find && event.code === "ArrowDown") return;
         return run(() => h.goTo("back"));
       }
       if (
-        matches(event, { code: "BracketRight", meta: true }) ||
+        matches(event, { code: "BracketLeft", meta: true }) ||
         matches(event, { code: "ArrowUp", meta: true, alt: true })
       ) {
         return run(() => h.goTo("forward"));

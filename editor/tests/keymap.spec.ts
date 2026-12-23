@@ -28,9 +28,9 @@ test("⌘K runs actions, ⌘N refuses a blank note, history goes back and forwar
   await page.keyboard.press("Escape");
 
   await page.keyboard.type("Beta");
-  await page.keyboard.press("Meta+BracketLeft");
-  await expect(title(page)).toHaveText("Alpha");
   await page.keyboard.press("Meta+BracketRight");
+  await expect(title(page)).toHaveText("Alpha");
+  await page.keyboard.press("Meta+BracketLeft");
   await expect(title(page)).toHaveText("Beta");
   await page.keyboard.press("Alt+Meta+ArrowDown");
   await expect(title(page)).toHaveText("Alpha");
@@ -68,7 +68,7 @@ test("⌘P browses, pins work with ⇧⌘P and ⌘1, ⌃X deletes", async ({ pag
 
   await page.keyboard.press("Meta+Shift+p");
   await expect(page.getByTestId("notices")).toContainText("Note pinned");
-  await page.keyboard.press("Meta+BracketLeft");
+  await page.keyboard.press("Meta+BracketRight");
   await expect(title(page)).toHaveText("Three");
   await page.keyboard.press("Meta+1");
   await expect(title(page)).toHaveText("One");
@@ -133,11 +133,11 @@ test("⌘P browses, pins work with ⇧⌘P and ⌘1, ⌃X deletes", async ({ pag
 
   // Switching notes while previewing ends the preview and makes the editor editable again.
   await openDeleted();
-  await page.keyboard.press("Meta+BracketLeft");
+  await page.keyboard.press("Meta+BracketRight");
   await expect(page.getByTestId("preview-banner")).toHaveCount(0);
   await expect(editor(page)).toHaveAttribute("contenteditable", "true");
   await expect(title(page)).not.toHaveText("One");
-  await page.keyboard.press("Meta+BracketRight");
+  await page.keyboard.press("Meta+BracketLeft");
   await expect(title(page)).toHaveText(currentTitle ?? "");
 
   await openDeleted();
@@ -147,7 +147,7 @@ test("⌘P browses, pins work with ⇧⌘P and ⌘1, ⌃X deletes", async ({ pag
   await expect(title(page)).toHaveText("One");
   await expect(editor(page)).toHaveAttribute("contenteditable", "true");
   expect((await storedNotes(page)).find((n) => n.title === "One")?.deletedAt).toBeNull();
-  await page.keyboard.press("Meta+BracketLeft");
+  await page.keyboard.press("Meta+BracketRight");
   await expect(title(page)).toHaveText(currentTitle ?? "");
 
   // ↩ in Recently Deleted restores the highlighted note and opens it.
@@ -237,7 +237,7 @@ test("Esc hides the panel window, or resigns focus with the setting on", async (
   expect((await calls(page, "window.hide")).length).toBe(1);
 });
 
-test("⌘[ returns from a jump or walks to older notes, ⌘] the other way, and the top bar says where", async ({
+test("⌘] returns from a jump or walks to older notes, ⌘[ the other way, and the top bar says where", async ({
   page,
 }) => {
   await openHarness(page, ["Oldest", "Middle", "Newer", "Latest"]);
@@ -249,33 +249,33 @@ test("⌘[ returns from a jump or walks to older notes, ⌘] the other way, and 
     await expect(title(page)).toHaveText(name);
   };
   await expect(title(page)).toHaveText("Latest");
-  await press("[", "2 of 4", "Newer");
-  await press("[", "3 of 4", "Middle");
-  await press("[", "Oldest of 4", "Oldest");
-  await press("[", "Oldest of 4", "Oldest");
-  await press("]", "3 of 4", "Middle");
   await press("]", "2 of 4", "Newer");
-  await press("]", "Latest of 4", "Latest");
-  await press("]", "Latest of 4", "Latest");
+  await press("]", "3 of 4", "Middle");
+  await press("]", "Oldest of 4", "Oldest");
+  await press("]", "Oldest of 4", "Oldest");
+  await press("[", "3 of 4", "Middle");
+  await press("[", "2 of 4", "Newer");
+  await press("[", "Latest of 4", "Latest");
+  await press("[", "Latest of 4", "Latest");
   // It leaves on its own.
   await expect(where).toHaveAttribute("data-visible", "false");
 
-  // After opening a note from Search, ⌘[ returns to where you were, and ⌘] to the note you opened.
+  // After opening a note from Search, ⌘] returns to where you were, and ⌘[ to the note you opened.
   await page.keyboard.press("Meta+p");
   await page.keyboard.type("middle");
   await page.keyboard.press("Enter");
   await expect(title(page)).toHaveText("Middle");
-  await press("[", "Latest of 4", "Latest");
-  await press("]", "3 of 4", "Middle");
-  await press("]", "2 of 4", "Newer");
+  await press("]", "Latest of 4", "Latest");
+  await press("[", "3 of 4", "Middle");
+  await press("[", "2 of 4", "Newer");
 
   // An edit makes a note the latest: the older ones follow it, and quick presses all count.
   await page.keyboard.press("Meta+ArrowRight");
   await page.keyboard.type("!");
-  await press("]", "Latest of 4", "Newer!");
+  await press("[", "Latest of 4", "Newer!");
   for (let i = 0; i < 3; i++) await page.keyboard.press("Alt+Meta+ArrowDown");
   await expect(where).toHaveText("Oldest of 4");
-  await press("]", "3 of 4", "Middle");
+  await press("[", "3 of 4", "Middle");
 });
 
 test("a link to a note opens it here, in either form, and says when that note was deleted", async ({ page }) => {
@@ -299,7 +299,7 @@ test("a link to a note opens it here, in either form, and says when that note wa
       .nth(at)
       .click({ modifiers: ["Meta"] });
     await expect(editor(page)).toContainText(title);
-    await page.keyboard.press("Meta+[");
+    await page.keyboard.press("Meta+]");
     await expect(editor(page)).toContainText("Links");
   }
   expect(await calls(page, "app.openURL")).toEqual([]);

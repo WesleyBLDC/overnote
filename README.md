@@ -96,7 +96,7 @@ Everything saves automatically.
 | ⌘N / ⌘D | New / duplicate |
 | ⇧⌘P | Pin or unpin |
 | ⌘1–⌘9 | Open pinned 1–9 |
-| ⌘[ / ⌘] | Back, or the next older note / forward, or the next newer note |
+| ⌘[ / ⌘] | Forward, or the next newer note / back, or the next older note |
 | ⌘F | Find (⌥⌘↓ for replace) |
 | ⇧⌘C / ⇧⌘E | Copy / export |
 | ⇧⌘D / ⇧⌘L | Deeplink / Quicklink |
