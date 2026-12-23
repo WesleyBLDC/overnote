@@ -1557,26 +1557,7 @@ html[data-high-zoom="true"] .panel-row-subtitle {
   margin-top: var(--space-2);
 }
 
-/* ---- Panel states: the leading pin slot and first load skeletons ---- */
-
-/* Every browse row keeps the slot while any row is pinned, so the titles line up. */
-.panel-row-leading {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  color: var(--text-tertiary);
-}
-
-.panel-row-leading .icon {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
-.panel-row.is-selected .panel-row-leading {
-  color: var(--text-secondary);
-}
+/* ---- Panel states: first load skeletons ---- */
 
 .panel-skeleton {
   pointer-events: none;
@@ -1898,22 +1879,6 @@ html[data-high-zoom="true"] .panel-row-subtitle {
 
 .settings-button.is-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 10%, transparent);
-}
-
-.panel-banner {
-  margin: var(--space-1) var(--space-3) var(--space-2);
-  font-size: var(--font-size-small);
-  color: var(--text-tertiary);
-}
-
-.dot {
-  display: inline-block;
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-right: 0.15rem;
-  border-radius: 50%;
-  background: var(--accent);
-  vertical-align: 0.05rem;
 }
 
 /* The confirm dialog (SPEC §11): 14 point corners, 18 points of padding, over a dimmed panel. */
