@@ -32,7 +32,7 @@ Use the smallest check that can fail for the change, then the full gate once bef
 | One behaviour | `cd editor && npx playwright test search -g "sort"` (starts its own servers) | 3 s |
 | Types, lint, formatting, and unit tests | `npm run verify:fast` | 5 s |
 | One part of the gate | `npm run verify -- smoke` (any words from a step's name) | |
-| Everything, before landing | `npm run verify` | 30 s |
+| Everything, before landing | `npm run verify` | 25 s |
 
 A passing step prints one line, and a failing one prints its output; the full logs are in the folder named at the end.
 

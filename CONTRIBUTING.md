@@ -109,13 +109,14 @@ Overnote has few unit tests and many end-to-end tests.
 
 - Keep unit tests to the essentials.
   Serialization is covered by the fixture runner over `packages/core/tests/fixtures/`.
-  Beyond that, unit tests are only for logic end-to-end tests cannot reach cheaply, such as fold rules, ordering and cursor math, trash purge, and the launcher's restart and version logic.
-  Do not add a unit test for every function, and remove redundant ones when you touch an area.
+  Beyond that, unit tests are only for logic end-to-end tests cannot reach cheaply, such as the fold rule the helper and the editor share, merging, database migrations, trash purge, backup retention, and the security checks on links and paths.
+  Do not add a unit test for every function, and remove redundant ones when you touch an area: the suite was cut to the bare minimum on purpose.
   Aim for broad coverage of behaviour, not line counts: one test per rule, not one per input.
 - Every feature closes with end-to-end tests that exercise it the way a person does:
   - editor behavior through Playwright against the real editor UI in the browser harness (`editor/tests/`), plus the shipped editor build against the real helper (`editor/tests/real-helper.spec.ts`);
   - helper and extension behavior through the real helper binary over its socket (`scripts/smoke-helper.sh`), the real panel and web view kept hidden (`scripts/smoke-panel.mjs`), and the Raycast commands with their data layer against it (`src/__tests__/commands.e2e.test.ts`);
   - full flows inside real Raycast in development mode (hotkey toggle, panel, typing, persistence across restarts).
+- In Playwright, call `settle(page)` before you hover a row in a list that just opened: lists follow real mouse movement, so one move during the opening animation can be lost.
 - A feature is done when its end-to-end test passes, not when its unit tests pass.
 
 Testing targets macOS on Apple silicon only; Intel Macs and other platforms are not tested.
@@ -128,7 +129,8 @@ npm run verify
 ```
 
 `npm run verify` typechecks, lints, builds the editor and the helper, runs every unit and end-to-end suite, and builds the extension.
-Steps that do not depend on each other run side by side, so it takes about 30 seconds once the helper has been built.
+Steps that do not depend on each other run side by side, so it takes about 25 seconds.
+Compiling Swift adds most of a minute, but only when something in `helper/` changed: every worktree reuses the helper that was last built and tested from the same sources (kept in `.git/overnote-helper`).
 A passing step prints one line and a failing one prints its output; every failure of the run is reported, and the full logs stay in the folder named at the end.
 Add words from a step's name to run only those steps and what they need, for example `npm run verify -- smoke`.
 For the editing loop, `npm run verify:fast` runs only the steps marked `fast` in `scripts/verify.mjs`: the guards, the three typechecks, ESLint, Stylelint, Prettier, the core fixtures, and the editor and helper unit tests.
@@ -145,7 +147,7 @@ To run one suite at a time:
 
 ```sh
 npm run lint                     # ray lint: manifest, ESLint, and Prettier for the extension
-npx eslint editor packages/core  # editor and core lint
+npx eslint src scripts editor packages/core  # all TypeScript and scripts
 npx stylelint "editor/src/styles/**/*.css"  # editor stylesheets
 npm run typecheck
 npm test                         # extension unit tests and helper socket tests

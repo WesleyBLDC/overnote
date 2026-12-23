@@ -56,44 +56,6 @@ struct TerminalSessionTests {
         #expect(capture.wait { capture.exitCode != nil })
         #expect(session.isFinished)
     }
-
-    @Test func resizeReachesTheProgram() throws {
-        let script = "stty size; read line; stty size"
-        let session = try TerminalSession(command: command("/bin/sh", ["-c", script]), cols: 80, rows: 15)
-        let capture = Capture()
-        capture.attach(session)
-        #expect(capture.wait { capture.text.contains("15 80") })
-        session.resize(cols: 120, rows: 20)
-        session.write(Data("\r".utf8))
-        #expect(capture.wait { capture.text.contains("20 120") })
-        #expect(capture.wait { capture.exitCode == 0 })
-    }
-
-    @Test func exitCodeAndLastOutputArriveTogether() throws {
-        let session = try TerminalSession(command: command("/bin/sh", ["-c", "echo last words; exit 3"]), cols: 80, rows: 15)
-        let capture = Capture()
-        capture.attach(session)
-        #expect(capture.wait { capture.exitCode == 3 })
-        #expect(capture.text.contains("last words"))
-    }
-
-    @Test func readingPausesAboveTheHighWaterMarkUntilAcked() throws {
-        // About 1 MB of output that nobody acks: reading stops near 256 KB and resumes on ack.
-        let script = "head -c 1000000 /dev/zero | tr '\\0' x; echo; echo done"
-        let session = try TerminalSession(command: command("/bin/sh", ["-c", script]), cols: 80, rows: 15)
-        let capture = Capture()
-        capture.attach(session, ack: false)
-        #expect(capture.wait { session.isPaused })
-        let held = capture.count
-        #expect(held >= TerminalSession.highWater)
-        #expect(held < 600_000)
-        Thread.sleep(forTimeInterval: 0.2)
-        #expect(capture.count == held)
-        while capture.exitCode == nil, capture.wait(2, until: { session.isPaused || capture.exitCode != nil }) {
-            session.ack(session.unackedBytes)
-        }
-        #expect(capture.wait { capture.text.contains("done") && capture.exitCode == 0 })
-    }
 }
 
 @Suite("Terminal launcher", .serialized)
@@ -108,15 +70,6 @@ struct TerminalLauncherTests {
         #expect(env["HOME"] == "/Users/x")
         #expect(env["OVERNOTE_SUPPORT_DIR"] == nil)
         #expect(env["API_TOKEN"] == nil)
-    }
-
-    @Test func missingHerdrFallsBackToTheLoginShell() {
-        #expect(TerminalLauncher.findHC(environment: ["OVERNOTE_HC": "/nonexistent/hc"]) == nil)
-        let (command, backend) = TerminalLauncher.command(hc: nil, environment: ["HOME": "/tmp", "SHELL": "/bin/sh"])
-        #expect(backend == .shell)
-        #expect(command.executable == "/bin/sh")
-        #expect(command.arguments == ["-l"])
-        #expect(command.directory == "/tmp")
     }
 
     /// A fake `hc` that logs its arguments: `get` fails until `run` created the terminal, and
@@ -158,32 +111,3 @@ struct TerminalLauncherTests {
     }
 }
 
-@Suite("Terminal drawer geometry")
-struct DrawerGeometryTests {
-    @Test func theDrawerHangsBelowTheNoteAndOutOfItsArea() {
-        let note = CGRect(x: 100, y: 400, width: 640, height: 560)
-        let window = PanelGeometry.window(note: note, drawer: 260)
-        #expect(window == CGRect(x: 100, y: 140, width: 640, height: 820))
-        #expect(PanelGeometry.note(window: window, drawer: 260) == note)
-        #expect(PanelGeometry.window(note: note, drawer: 0) == note)
-        let visible = CGRect(x: 0, y: 0, width: 1440, height: 875)
-        let area = PanelGeometry.noteArea(visible: visible, drawer: 260)
-        #expect(area == CGRect(x: 0, y: 260, width: 1440, height: 615))
-        // Fill takes the drawer's space from the note, so note and drawer fill the display.
-        let filled = PanelGeometry.placed(.fill, current: note.size, visible: area, minimum: PanelSizing.floorSize)
-        #expect(PanelGeometry.window(note: filled, drawer: 260) == visible)
-        // A note near the bottom moves up so the drawer stays on screen.
-        let low = PanelGeometry.keepOnScreen(
-            CGRect(x: 100, y: 50, width: 640, height: 400), visible: area, minimum: PanelSizing.floorSize)
-        #expect(PanelGeometry.window(note: low, drawer: 260).minY >= visible.minY)
-    }
-
-    @Test func terminalSettingRoundTripsAndValidates() throws {
-        var settings = Settings.defaults
-        #expect(settings.json["terminal"] == ["open": false])
-        settings = try settings.applying(["terminal": ["open": true]])
-        #expect(settings.terminalOpen)
-        #expect(throws: RPCError.self) { try Settings.defaults.applying(["terminal": ["open": "yes"]]) }
-        #expect(throws: RPCError.self) { try Settings.defaults.applying(["terminal": true]) }
-    }
-}

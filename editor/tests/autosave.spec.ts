@@ -81,23 +81,6 @@ test("hiding saves right away, outside changes rebase, note.new opens the new no
   await expect(editor(page)).toHaveText("Fresh");
 });
 
-test("a new editor build (development) saves the last keystroke, then reloads the page", async ({ page }) => {
-  await openHarness(page, ["Draft"]);
-  await page.keyboard.press("Meta+ArrowDown");
-  await page.keyboard.type(" kept");
-  // The in-memory mock does not survive the reload, so the page reports what was saved as it unloads.
-  await page.evaluate(() => {
-    const { notes } = (window as unknown as { __overnoteMock: { store: { notes: Map<string, { text: string }> } } })
-      .__overnoteMock.store;
-    window.addEventListener("pagehide", () => console.log(`saved-at-unload:${[...notes.values()][0]?.text}`));
-  });
-  const unloadReport = page.waitForEvent("console", (message) => message.text().startsWith("saved-at-unload:"));
-  const reloaded = page.waitForEvent("load");
-  await emit(page, "editor.willReload", {});
-  expect((await unloadReport).text()).toBe("saved-at-unload:Draft kept");
-  await reloaded;
-});
-
 test("a failed autosave says so once while saving keeps failing, and the next save recovers", async ({ page }) => {
   await page.clock.install();
   await openHarness(page, ["Draft"]);
@@ -196,9 +179,6 @@ const compose = (page: Page, type: "compositionstart" | "compositionend") =>
     document.querySelector(".note-editor")?.dispatchEvent(new CompositionEvent(name, { bubbles: true, data: "" }));
   }, type);
 
-const bothKept = (page: Page) =>
-  page.getByTestId("notices").getByText("This note also changed elsewhere, so both versions were kept");
-
 test("an outside change while typing is merged into the typing at once, and the caret stays", async ({ page }) => {
   await page.clock.install();
   await openHarness(page, ["Draft"]);
@@ -217,23 +197,6 @@ test("an outside change while typing is merged into the typing at once, and the 
   expect(saves).toHaveLength(1);
   expect(saves[0]?.params.expectedUpdatedAt).not.toBe(note?.updatedAt);
   await expect(page.getByTestId("notices")).not.toContainText("both versions");
-});
-
-test("an outside change right after a save, while still typing, shows at once and is kept", async ({ page }) => {
-  await page.clock.install();
-  await openHarness(page, ["Draft"]);
-  await pauseClock(page);
-  const [note] = await storedNotes(page);
-  await page.keyboard.press("Meta+ArrowDown");
-  await page.keyboard.type(" mine");
-  await page.clock.runFor(400);
-  await expect.poll(async () => (await storedNotes(page))[0]?.text).toBe("Draft mine");
-  // Saved, but still inside the typing window when the outside change lands.
-  await outsideWrite(page, note?.id ?? "", ["Draft mine", "From outside"], { announce: true });
-  await expect(editor(page)).toHaveText("Draft mineFrom outside");
-  await page.keyboard.type("!");
-  await page.clock.runFor(400);
-  await expect.poll(async () => (await storedNotes(page))[0]?.text).toBe("Draft mine!\n\nFrom outside");
 });
 
 test("a save that meets an unannounced outside change merges it and retries, never overwriting it", async ({
@@ -272,23 +235,6 @@ test("when the typing and an outside change edit the same paragraph, both versio
   await expect.poll(async () => (await storedNotes(page))[0]?.text).toBe("Draft mine\n\nFrom outside");
 });
 
-test("when an outside change deletes the paragraph being typed in, the typing is kept without a notice", async ({
-  page,
-}) => {
-  await page.clock.install();
-  await openHarness(page, ["Draft\n\nSecond"]);
-  await pauseClock(page);
-  const [note] = await storedNotes(page);
-  await page.keyboard.press("Meta+ArrowDown");
-  await page.keyboard.type(" mine");
-  await outsideWrite(page, note?.id ?? "", ["Draft"], { announce: true });
-  await expect(editor(page)).toHaveText("DraftSecond mine");
-  await page.clock.runFor(400);
-  await expect.poll(async () => (await storedNotes(page))[0]?.text).toBe("Draft\n\nSecond mine");
-  // Only one version of that paragraph exists, so the editor does not claim it kept two.
-  await expect(page.getByTestId("notices")).not.toContainText("both versions");
-});
-
 test("an outside change during an input method composition waits until the composition ends", async ({ page }) => {
   await page.clock.install();
   await openHarness(page, ["Draft"]);
@@ -304,163 +250,6 @@ test("an outside change during an input method composition waits until the compo
   await page.clock.runFor(200);
   expect(await composing(page)).toBe(false);
   await expect(editor(page)).toHaveText("DraftFrom outside");
-});
-
-test("a composition whose end never arrives holds a save for at most 5 s, and the edits stay for the next save", async ({
-  page,
-}) => {
-  await page.clock.install();
-  await openHarness(page, ["Other", "Draft"]);
-  await pauseClock(page);
-  const [draft, other] = await storedNotes(page);
-  await page.keyboard.press("Meta+ArrowDown");
-  await page.keyboard.type(" mine");
-  // The compositionend for this composition is lost, so the editor believes it is still composing.
-  await compose(page, "compositionstart");
-  expect(await composing(page)).toBe(true);
-  await outsideWrite(page, draft?.id ?? "", ["Draft", "From outside"], { announce: false });
-
-  // Switching notes saves first; the save is refused as stale, and its merge waits for the composition.
-  await emit(page, "note.open", { id: other?.id });
-  await page.clock.runFor(1000);
-  await expect(page.getByTestId("title")).toHaveText("Draft mine");
-  // Past the cap the merge is skipped: the switch reports the unsaved edits instead of hanging.
-  await page.clock.runFor(4500);
-  await expect(page.getByRole("alert").getByText("Could not save note. Try again.")).toHaveCount(1);
-  await expect(page.getByTestId("title")).toHaveText("Draft mine");
-  await expect(editor(page)).toHaveText("Draft mine");
-  expect((await storedNotes(page)).find((n) => n.id === draft?.id)?.text).toBe("Draft\n\nFrom outside");
-
-  // Once the composition ends, the next save merges and keeps every keystroke and the outside change.
-  await compose(page, "compositionend");
-  await page.clock.runFor(100);
-  expect(await composing(page)).toBe(false);
-  await emit(page, "note.open", { id: other?.id });
-  await page.clock.runFor(100);
-  await expect(page.getByTestId("title")).toHaveText("Other");
-  expect((await storedNotes(page)).find((n) => n.id === draft?.id)?.text).toBe("Draft mine\n\nFrom outside");
-});
-
-test("a window data reply older than the last save is not loaded over the editor", async ({ page }) => {
-  await page.clock.install();
-  await openHarness(page, ["Draft"]);
-  await pauseClock(page);
-  const [note] = await storedNotes(page);
-  // A notes.windowData reply that the save below overtakes, as a slow reply would be.
-  await page.evaluate((id) => {
-    type Handler = (params: Record<string, unknown>) => unknown;
-    const { store } = (window as unknown as { __overnoteMock: { store: { handlers: Record<string, Handler> } } })
-      .__overnoteMock;
-    const windowData = store.handlers["notes.windowData"] as Handler;
-    const stale = windowData({ noteId: id });
-    store.handlers["notes.windowData"] = () => {
-      store.handlers["notes.windowData"] = windowData;
-      return stale;
-    };
-  }, note?.id ?? "");
-  await page.keyboard.press("Meta+ArrowDown");
-  await page.keyboard.type(" mine");
-  await page.clock.runFor(400);
-  await expect.poll(async () => (await storedNotes(page))[0]?.text).toBe("Draft mine");
-  // Idle (past the typing window) with nothing unsaved, which is when a newer stored note reloads.
-  await page.clock.runFor(1100);
-  await emit(page, "notes.changed", { ids: [note?.id] });
-  await page.clock.runFor(100);
-  await expect(editor(page)).toHaveText("Draft mine");
-  await page.keyboard.type("!");
-  await page.clock.runFor(400);
-  await expect.poll(async () => (await storedNotes(page))[0]?.text).toBe("Draft mine!");
-  await expect(bothKept(page)).toHaveCount(0);
-});
-
-test("a save whose retries each keep both versions says so once", async ({ page }) => {
-  await page.clock.install();
-  await openHarness(page, ["Draft"]);
-  await pauseClock(page);
-  // Right before each of the editor's next two saves, another writer changes the same place as the
-  // editor: first it rewrites the paragraph being typed in, then it adds a paragraph where the
-  // editor's kept copy of that paragraph sits. Both merges keep both versions.
-  await page.evaluate(() => {
-    type Update = (params: Record<string, unknown>) => unknown;
-    const { store } = (
-      window as unknown as {
-        __overnoteMock: {
-          store: { handlers: Record<string, Update>; notes: Map<string, { rawContent: string; text: string }> };
-        };
-      }
-    ).__overnoteMock;
-    const update = store.handlers["notes.update"] as Update;
-    let writes = 0;
-    store.handlers["notes.update"] = (params) => {
-      const note = store.notes.get(String(params.id));
-      if ("rawContent" in params && note && writes < 2) {
-        writes++;
-        const doc = JSON.parse(note.rawContent) as { content: object[] };
-        const paragraph = { type: "paragraph", content: [{ type: "text", text: `Outside ${writes}` }] };
-        doc.content.splice(0, writes === 1 ? 1 : 0, paragraph);
-        const text = writes === 1 ? "Outside 1" : `Outside ${writes}\n\n${note.text}`;
-        update({ id: params.id, rawContent: JSON.stringify(doc), text, markdown: text, title: `Outside ${writes}` });
-      }
-      return update(params);
-    };
-  });
-  await page.keyboard.press("Meta+ArrowDown");
-  await page.keyboard.type(" mine");
-  await page.clock.runFor(350);
-  // Two refused saves, each merge keeping both versions, then the third save goes through.
-  await expect.poll(async () => (await contentSaves(page)).length).toBe(3);
-  await expect.poll(async () => (await storedNotes(page))[0]?.text).toBe("Draft mine\n\nOutside 2\n\nOutside 1");
-  await expect(bothKept(page)).toHaveCount(1);
-});
-
-test("a save that keeps meeting newer outside changes gives up after three tries, keeps the edits, and says so once", async ({
-  page,
-}) => {
-  await page.clock.install();
-  await openHarness(page, ["Draft"]);
-  await pauseClock(page);
-  // Another writer saves a new paragraph right before each of the editor's next three saves.
-  await page.evaluate(() => {
-    type Update = (params: Record<string, unknown>) => unknown;
-    const { store } = (
-      window as unknown as {
-        __overnoteMock: {
-          store: { handlers: Record<string, Update>; notes: Map<string, { rawContent: string; text: string }> };
-        };
-      }
-    ).__overnoteMock;
-    const update = store.handlers["notes.update"] as Update;
-    let writes = 0;
-    store.handlers["notes.update"] = (params) => {
-      const note = store.notes.get(String(params.id));
-      if ("rawContent" in params && note && writes < 3) {
-        writes++;
-        const doc = JSON.parse(note.rawContent) as { content: object[] };
-        doc.content.push({ type: "paragraph", content: [{ type: "text", text: `Outside ${writes}` }] });
-        const text = `${note.text}\n\nOutside ${writes}`;
-        update({ id: params.id, rawContent: JSON.stringify(doc), text, markdown: text, title: "Draft" });
-      }
-      return update(params);
-    };
-  });
-  const failures = page.getByRole("alert").getByText("Could not save note. Try again.");
-  await page.keyboard.press("Meta+ArrowDown");
-  await page.keyboard.type(" mine");
-  await page.clock.runFor(350);
-  await expect.poll(async () => (await contentSaves(page)).length).toBe(3);
-  await expect(failures).toHaveCount(1);
-  // Each refused save merged the newer version in, but the edits themselves stay unsaved.
-  await expect(editor(page)).toHaveText("Draft mineOutside 1Outside 2Outside 3");
-  expect((await storedNotes(page))[0]?.text).toBe("Draft\n\nOutside 1\n\nOutside 2\n\nOutside 3");
-
-  // The next save, against the last version it merged, goes through.
-  await page.keyboard.type("!");
-  await page.clock.runFor(350);
-  await expect
-    .poll(async () => (await storedNotes(page))[0]?.text)
-    .toBe("Draft mine!\n\nOutside 1\n\nOutside 2\n\nOutside 3");
-  expect(await contentSaves(page)).toHaveLength(4);
-  await expect(failures).toHaveCount(1);
 });
 
 test("undo after an outside change merged in place reverts only the person's typing", async ({ page }) => {

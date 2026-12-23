@@ -13,7 +13,7 @@ description: Take an Overnote change from a branch to a merged pull request with
    - `CONTRIBUTING.md` layout table for new or removed files and scripts.
    - `docs/architecture.md` for any protocol, path, flag, schema, or bundle change, with a protocol version bump for protocol changes.
    - `docs/architecture/system-design.md` for new parts, flows, or hosts.
-3. `npm run verify` must print `all steps passed` (about 30 s). Treat flaky or failing tests as defects.
+3. `npm run verify` must print `all steps passed` (about 25 s, plus most of a minute when `helper/` changed). Treat flaky or failing tests as defects.
    In a fresh worktree run `npm ci` first: most steps quietly use the main checkout's `node_modules` further up, but `ray build` then fails with "please install the TypeScript compiler".
 4. Commit as `WesleyBLDC <WesleyBLDC@users.noreply.github.com>`, with no co-author trailer.
 5. Push the branch and open the PR: `gh-axi pr create -R WesleyBLDC/overnote --title "Area: summary" --body-file <file> --head <branch>`.

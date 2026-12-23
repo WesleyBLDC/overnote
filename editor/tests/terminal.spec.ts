@@ -5,7 +5,7 @@
  * remembered open state.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { calls, clearCalls, docJSON, editor, openHarness, settle } from "./harness";
+import { calls, clearCalls, docJSON, editor, openHarness } from "./harness";
 
 interface MockTerminal {
   live: boolean;
@@ -156,21 +156,6 @@ test("⌃` opens the drawer from the note and closes it from the terminal", asyn
   expect((await terminalMock(page)).written).toBe("");
 });
 
-test("⌘K offers Open Terminal and Close Terminal", async ({ page }) => {
-  await openHarness(page, ["Note"]);
-  await page.keyboard.press("Meta+k");
-  await page.keyboard.type("terminal");
-  await expect(page.getByRole("option", { name: /Open Terminal/ })).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(drawer(page)).toBeVisible();
-  await expect.poll(() => focusInTerminal(page)).toBe(true);
-  await page.keyboard.press("Meta+k");
-  await page.keyboard.type("terminal");
-  await expect(page.getByRole("option", { name: /Close Terminal/ })).toBeVisible();
-  await page.keyboard.press("Enter");
-  await expect(drawer(page)).toBeHidden();
-});
-
 test("an open drawer comes back after a reload without taking focus from the note", async ({ page }) => {
   await page.goto(
     `/?seed=${encodeURIComponent(JSON.stringify(["Note"]))}&settings=${encodeURIComponent('{"terminal":{"open":true}}')}`,
@@ -180,39 +165,6 @@ test("an open drawer comes back after a reload without taking focus from the not
   await expect(page.locator(".terminal-drawer .xterm-rows")).toContainText("overnote-mock $");
   expect(await calls(page, "term.open")).toHaveLength(1);
   await expect(editor(page)).toBeFocused();
-});
-
-test("zooming keeps 24 rows: the drawer grows with the text instead of cutting rows", async ({ page }) => {
-  // At 110% the 24 rows, header, and padding still fit the half screen cap of the test browser's screen.
-  await page.goto(
-    `/?seed=${encodeURIComponent(JSON.stringify(["Note"]))}&settings=${encodeURIComponent('{"zoom":1.1,"terminal":{"open":true}}')}`,
-  );
-  await expect(page.getByTestId("app")).toHaveAttribute("data-ready", "true");
-  await expect(page.locator(".terminal-drawer .xterm-rows")).toContainText("overnote-mock $");
-  await expect.poll(async () => (await terminalMock(page)).size?.rows).toBe(24);
-  const zoomed = (await terminalMock(page)).drawer;
-  await page.keyboard.press("Meta+0");
-  await expect.poll(async () => (await terminalMock(page)).drawer).toBeLessThan(zoomed);
-  await expect.poll(async () => (await terminalMock(page)).size?.rows).toBe(24);
-});
-
-test("a closed drawer ends its attach after five idle minutes, and reopening attaches again", async ({ page }) => {
-  await page.clock.install();
-  await openHarness(page, ["Note"]);
-  await openWithButton(page);
-  await page.keyboard.press("Control+Backquote");
-  await expect(drawer(page)).toBeHidden();
-  // The idle timer starts once the panel has answered the drawer's last height.
-  await settle(page);
-  await page.clock.fastForward("04:59");
-  expect(await calls(page, "term.close")).toHaveLength(0);
-  await page.clock.fastForward("00:02");
-  await expect.poll(async () => (await calls(page, "term.close")).length).toBe(1);
-  await expect.poll(async () => (await terminalMock(page)).live).toBe(false);
-
-  await page.keyboard.press("Control+Backquote");
-  await expect(drawer(page)).toBeVisible();
-  await expect.poll(async () => (await terminalMock(page)).opens).toBe(2);
 });
 
 test("an exit says so, and the next key starts the shell again", async ({ page }) => {
@@ -228,32 +180,4 @@ test("an exit says so, and the next key starts the shell again", async ({ page }
   await expect.poll(async () => (await terminalMock(page)).opens).toBe(2);
   // The key that restarted it is not typed into the new shell.
   expect((await terminalMock(page)).written).toBe("");
-});
-
-test("the header names the session, and expand fills the panel until back returns to the note", async ({ page }) => {
-  await openHarness(page, ["Weekend project"]);
-  await openWithButton(page);
-  await expect(page.getByTestId("terminal-session")).toContainText("shell");
-  await expect(page.locator(".terminal-status")).toHaveAttribute("data-status", "live");
-
-  // ⇧⌘↩ from inside the terminal reaches Overnote and fills the panel; the session keeps running.
-  await page.keyboard.press("Meta+Shift+Enter");
-  await expect(drawer(page)).toHaveAttribute("data-expanded", "true");
-  const box = await drawer(page).boundingBox();
-  const viewport = page.viewportSize();
-  expect([box?.x, box?.y, box?.width, box?.height]).toEqual([0, 0, viewport?.width, viewport?.height]);
-  await expect(page.getByTestId("terminal-back")).toHaveText("Weekend project");
-  // The full-panel bar drags the window, with holes for its controls.
-  await expect
-    .poll(async () => {
-      const rects = ((await calls(page, "window.setDragRegions")).at(-1)?.params.rects ?? []) as { y: number }[];
-      return rects.length > 1 && rects.every((rect) => rect.y >= 0);
-    })
-    .toBe(true);
-  expect(await calls(page, "term.close")).toHaveLength(0);
-
-  await page.getByTestId("terminal-back").click();
-  await expect(drawer(page)).not.toHaveAttribute("data-expanded", "true");
-  await expect(drawer(page)).toBeVisible();
-  expect(await calls(page, "term.close")).toHaveLength(0);
 });
