@@ -433,12 +433,13 @@ const lastEvent = async (name) => (await events()).filter((e) => e.event === nam
 
   // What Overnote.app does with a link: shows the note, tells the editor when it is gone, and never reads any
   // other overnote:// link (the editor page is overnote://app/) as a note.
+  const opened = async () => (await events()).filter((e) => e.event === "note.open");
   const openLink = async (url) => {
     await call("window.hide");
-    const before = (await events("note.open")).length;
+    const before = (await opened()).length;
     await call("test.openLink", { url });
     assert.equal(await call("test.visible"), true);
-    return (await events("note.open")).slice(before).map((event) => event.payload.id);
+    return (await opened()).slice(before).map((event) => event.payload.id);
   };
   assert.deepEqual(await openLink(`overnote://note/${loose.id}`), [loose.id]);
   assert.deepEqual(await openLink(`OVERNOTE://note/${loose.id.toLowerCase()}/`), [loose.id]);

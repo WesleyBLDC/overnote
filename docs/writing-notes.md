@@ -7,7 +7,7 @@ The panel renders this much of it:
 - Bulleted lists `-`, numbered lists `1.`, and tasks `- [ ]` and `- [x]`; press Tab to nest an item and ⇧Tab to bring it back.
 - Quotes `>`, code blocks with a language (⌥⌘C, or type three backticks and the language), and rules `---`.
 - `**bold**`, `*italic*`, `~~strike~~`, `++underline++`, and `` `code` ``.
-- Links `[text](url)`, including a note's deeplink (⇧⌘D), which opens that note.
+- Links `[text](url)`, including a note's deeplink (⇧⌘D, `overnote://note/<id>`), which opens that note in the panel.
 
 Tables, images, and raw HTML do not render: a table stays as literal `|` text, an image keeps only its alt text, and HTML tags are dropped, leaving their text.
 

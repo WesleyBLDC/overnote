@@ -165,16 +165,6 @@ export function App({ api }: { api: Api }) {
       ),
     [api, notify],
   );
-  // Links to notes open here, in the panel; the session that opens them is made further down, from the editor.
-  const openNoteRef = useRef<(id: NoteId) => void>(() => undefined);
-  const openUrl = useCallback(
-    (href: string) => {
-      const noteId = noteLinkTarget(href);
-      if (noteId) openNoteRef.current(noteId);
-      else api.app.openURL(href).catch(() => notify("Failed to open link", "error"));
-    },
-    [api, notify],
-  );
 
   /** ⌘L, the Link action, and the format bar: the popover for the selection or the word at the caret. */
   const openLinkIn = useCallback(
@@ -195,7 +185,6 @@ export function App({ api }: { api: Api }) {
       createEditorExtensions({
         lowlight,
         onLinkShortcut: openLinkIn,
-        onOpenLink: (href) => openUrl(href),
         onLinkClick: (from, to, state) => {
           const target = chooseLinkTarget(
             state.apply(state.tr.setSelection(TextSelection.create(state.doc, from, to))),
@@ -205,7 +194,7 @@ export function App({ api }: { api: Api }) {
         copy: (text) => copyText(text),
         triggers: { onChange: { slash: setSlashMatch, emoji: setEmojiMatch } },
       }),
-    [copyText, openUrl, openLinkIn, lowlight],
+    [copyText, openLinkIn, lowlight],
   );
 
   const spellcheckRef = useRef(true);
@@ -270,9 +259,20 @@ export function App({ api }: { api: Api }) {
     },
     [editor, notify, session],
   );
+  /** Links to notes open here, in the panel; every other link goes to macOS. */
+  const openUrl = useCallback(
+    (href: string) => {
+      const noteId = noteLinkTarget(href);
+      if (noteId) openNote(noteId);
+      else api.app.openURL(href).catch(() => notify("Failed to open link", "error"));
+    },
+    [api, notify, openNote],
+  );
   useEffect(() => {
-    openNoteRef.current = openNote;
-  }, [openNote]);
+    const onOpenLink = ({ href }: { href: string }) => openUrl(href);
+    editor.on("openLink", onOpenLink);
+    return () => void editor.off("openLink", onOpenLink);
+  }, [editor, openUrl]);
 
   // Edits, caret moves, and blur reach the session.
   useEffect(() => {
