@@ -256,6 +256,49 @@ kbd {
   opacity: 1;
 }
 
+/* Where ⌘[ and ⌘] landed, in place of the title for a moment: never over the note's own text. */
+.note-position {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+  height: var(--island-button);
+  border-radius: var(--topbar-button-radius);
+  background: var(--search-chip-fill);
+  color: var(--text-secondary);
+  font-size: var(--font-size-caption);
+  font-weight: var(--font-weight-secondary);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transform: translate(-50%, -50%);
+  transition: opacity var(--duration-fast) var(--ease-out);
+}
+
+.note-position[data-visible="true"] {
+  opacity: 1;
+}
+
+.app:has(.note-position[data-visible="true"]) .toolbar-title {
+  opacity: 0;
+}
+
+.note-position .icon {
+  width: calc(12rem / 14);
+  height: calc(12rem / 14);
+  color: var(--text-tertiary);
+}
+
+/* No older note to go back to, or no newer one ahead. */
+.note-position[data-end="Oldest"] .icon:first-child,
+.note-position[data-end="Latest"] .icon:last-child {
+  opacity: 0.35;
+}
+
 .toolbar-leading {
   display: flex;
   align-items: center;

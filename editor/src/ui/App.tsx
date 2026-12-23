@@ -33,7 +33,7 @@ import { EmojiPicker, type EmojiPickerHandle } from "./EmojiPicker";
 import { exportFileName } from "../lib/fileName";
 import { matches, pinSlot } from "../lib/keys";
 import { stepZoom, zoomLabel } from "../lib/zoom";
-import { NoteSession, type EditorPort } from "../session/session";
+import { NoteSession, type EditorPort, type NoteStep } from "../session/session";
 import { CommandPanel, type PanelAction, type PanelViewName } from "./CommandPanel";
 import { SettingsPage } from "./SettingsPage";
 import { ConfirmDialog, type ConfirmRequest } from "./ConfirmDialog";
@@ -53,6 +53,7 @@ import {
 import { LinkPopover } from "./LinkPopover";
 import { Notices } from "./Notices";
 import { SlashMenu, type SlashMenuHandle } from "./SlashMenu";
+import { NOTE_POSITION_MS } from "./NotePosition";
 import { Toolbar } from "./Toolbar";
 import { TerminalDrawer, useTerminalDrawer } from "../terminal/TerminalDrawer";
 import { EXPAND_TERMINAL, inTerminal, reachesOvernote, TOGGLE_TERMINAL } from "../terminal/keys";
@@ -544,6 +545,25 @@ export function App({ api }: { api: Api }) {
     [editor, openLink],
   );
 
+  // ⌘[ and ⌘]: the step, and the top bar's "3 of 88" until a moment after the last one.
+  const [step, setStep] = useState<NoteStep | null>(null);
+  const [stepVisible, setStepVisible] = useState(false);
+  useEffect(() => {
+    if (!step) return;
+    const timer = window.setTimeout(() => setStepVisible(false), NOTE_POSITION_MS);
+    return () => window.clearTimeout(timer);
+  }, [step]);
+  const goTo = useCallback(
+    (direction: "back" | "forward") => {
+      void session.step(direction).then((landed) => {
+        if (!landed) return;
+        setStep(landed);
+        setStepVisible(true);
+      });
+    },
+    [session],
+  );
+
   const { current: currentNote, canGoBack, canGoForward } = state;
   const lists = useMemo((): Record<"root" | "format" | "heading" | "copyAs" | "export", PanelAction[]> => {
     return {
@@ -586,7 +606,8 @@ export function App({ api }: { api: Api }) {
           section: "notes",
           icon: "back",
           enabled: canGoBack,
-          run: () => void session.back(),
+          keywords: ["previous", "older"],
+          run: () => goTo("back"),
         },
         {
           id: "forward",
@@ -595,7 +616,8 @@ export function App({ api }: { api: Api }) {
           section: "notes",
           icon: "forward",
           enabled: canGoForward,
-          run: () => void session.forward(),
+          keywords: ["next", "newer", "latest"],
+          run: () => goTo("forward"),
         },
         {
           id: "find",
@@ -877,6 +899,7 @@ export function App({ api }: { api: Api }) {
     currentNote,
     canGoBack,
     canGoForward,
+    goTo,
     settings,
     session,
     copyText,
@@ -903,6 +926,7 @@ export function App({ api }: { api: Api }) {
     createQuicklink,
     lists,
     session,
+    goTo,
     state,
     settings,
     panel,
@@ -991,13 +1015,13 @@ export function App({ api }: { api: Api }) {
         matches(event, { code: "ArrowDown", meta: true, alt: true })
       ) {
         if (h.find && event.code === "ArrowDown") return;
-        return run(() => void h.session.back());
+        return run(() => h.goTo("back"));
       }
       if (
         matches(event, { code: "BracketRight", meta: true }) ||
         matches(event, { code: "ArrowUp", meta: true, alt: true })
       ) {
-        return run(() => void h.session.forward());
+        return run(() => h.goTo("forward"));
       }
       if (matches(event, { code: "KeyF", meta: true })) {
         return run(() => {
@@ -1093,6 +1117,8 @@ export function App({ api }: { api: Api }) {
     >
       <Toolbar
         title={title}
+        step={step}
+        stepVisible={stepVisible}
         onClose={closeWindow}
         onActions={() => setPanel(panel ? null : "root")}
         onBrowse={() => setPanel("browse")}

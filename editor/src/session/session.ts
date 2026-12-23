@@ -57,9 +57,17 @@ export type SessionMode = { kind: "editing" } | { kind: "preview"; item: rpc.Del
 
 const EDITING: SessionMode = { kind: "editing" };
 
-export interface SessionState {
+/** Where a note sits among all notes, the one edited last being 1. */
+export interface NoteStep {
+  position: number;
+  total: number;
+}
+
+export interface SessionState extends NoteStep {
   current: Note | null;
+  /** The next newer note. */
   previousNoteId: NoteId | null;
+  /** The next older note. */
   nextNoteId: NoteId | null;
   pinnedShortcutNoteIds: NoteId[];
   canGoBack: boolean;
@@ -91,12 +99,15 @@ export class NoteSession {
     previousNoteId: null,
     nextNoteId: null,
     pinnedShortcutNoteIds: [],
+    position: 0,
+    total: 0,
     canGoBack: false,
     canGoForward: false,
     ready: false,
     mode: EDITING,
   };
   private readonly listeners = new Set<() => void>();
+  private steps: Promise<unknown> = Promise.resolve();
   private readonly api: Api;
   private readonly editor: EditorPort;
   private readonly notify: Notify;
@@ -141,8 +152,8 @@ export class NoteSession {
   private setState(patch: Partial<SessionState>): void {
     const next = { ...this.state, ...patch };
     const currentId = next.current?.id ?? null;
-    next.canGoBack = this.history.peekBack(currentId) !== null || next.previousNoteId !== null;
-    next.canGoForward = this.history.peekForward(currentId) !== null || next.nextNoteId !== null;
+    next.canGoBack = this.history.peekBack(currentId) !== null || next.nextNoteId !== null;
+    next.canGoForward = this.history.peekForward(currentId) !== null || next.previousNoteId !== null;
     this.state = next;
     for (const listener of this.listeners) listener();
   }
@@ -453,6 +464,8 @@ export class NoteSession {
       previousNoteId: windowData.previousNoteId,
       nextNoteId: windowData.nextNoteId,
       pinnedShortcutNoteIds: windowData.pinnedShortcutNoteIds,
+      position: windowData.position,
+      total: windowData.total,
     });
   }
 
@@ -506,28 +519,37 @@ export class NoteSession {
     return id ? this.open(id) : null;
   }
 
-  async back(): Promise<boolean> {
-    const currentId = this.state.current?.id ?? null;
-    const target = this.history.peekBack(currentId);
-    if (target) {
-      return this.switchTo(target, (previous) => {
-        this.history.commitBack(previous);
-      });
-    }
-    if (this.state.previousNoteId) return this.switchTo(this.state.previousNoteId, null);
-    return false;
+  /**
+   * ⌘[ returns from a jump (Search, a link, a pin, a new note), and otherwise walks to the next older note. ⌘]
+   * repeats a jump ⌘[ returned from, and otherwise walks to the next newer note, up to the latest (history.ts names
+   * the moves). Steps queue, so none is lost when the keys repeat. Resolves where the note on screen now sits, or
+   * null when the step failed.
+   */
+  step(direction: "back" | "forward"): Promise<NoteStep | null> {
+    const next = this.steps.then(() => this.stepNow(direction));
+    this.steps = next;
+    return next;
   }
 
-  async forward(): Promise<boolean> {
+  private async stepNow(direction: "back" | "forward"): Promise<NoteStep | null> {
+    const back = direction === "back";
     const currentId = this.state.current?.id ?? null;
-    const target = this.history.peekForward(currentId);
-    if (target) {
-      return this.switchTo(target, (previous) => {
-        this.history.commitForward(previous);
-      });
-    }
-    if (this.state.nextNoteId) return this.switchTo(this.state.nextNoteId, null);
-    return false;
+    const jump = back ? this.history.peekBack(currentId) : this.history.peekForward(currentId);
+    const ok = await this.guard("open the note", async () => {
+      if (jump)
+        return this.switchToNow(jump, (previous) => {
+          if (back) this.history.commitBack(previous);
+          else this.history.commitForward(previous);
+        });
+      // Saving can make this note the latest, so its neighbors are read after the save.
+      if (currentId && !this.previewing) {
+        if (!(await this.flush())) return false;
+        await this.refresh();
+      }
+      const neighbor = back ? this.state.nextNoteId : this.state.previousNoteId;
+      return neighbor ? this.switchToNow(neighbor, () => this.history.clear()) : true;
+    });
+    return ok ? { position: this.state.position, total: this.state.total } : null;
   }
 
   /**

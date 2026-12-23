@@ -289,6 +289,47 @@ test("⌘W is left to the helper's menu item: the editor never swallows it", asy
   await expect(editor(page)).toBeFocused();
 });
 
+test("⌘[ returns from a jump or walks to older notes, ⌘] the other way, and the top bar says where", async ({
+  page,
+}) => {
+  await openHarness(page, ["Oldest", "Middle", "Newer", "Latest"]);
+  const where = page.getByTestId("note-position");
+  const press = async (key: "[" | "]", at: string, name: string) => {
+    await page.keyboard.press(key === "[" ? "Meta+BracketLeft" : "Meta+BracketRight");
+    await expect(where).toHaveText(at);
+    await expect(where).toHaveAttribute("data-visible", "true");
+    await expect(title(page)).toHaveText(name);
+  };
+  await expect(title(page)).toHaveText("Latest");
+  await press("[", "2 of 4", "Newer");
+  await press("[", "3 of 4", "Middle");
+  await press("[", "Oldest of 4", "Oldest");
+  await press("[", "Oldest of 4", "Oldest");
+  await press("]", "3 of 4", "Middle");
+  await press("]", "2 of 4", "Newer");
+  await press("]", "Latest of 4", "Latest");
+  await press("]", "Latest of 4", "Latest");
+  // It leaves on its own.
+  await expect(where).toHaveAttribute("data-visible", "false");
+
+  // After opening a note from Search, ⌘[ returns to where you were, and ⌘] to the note you opened.
+  await page.keyboard.press("Meta+p");
+  await page.keyboard.type("middle");
+  await page.keyboard.press("Enter");
+  await expect(title(page)).toHaveText("Middle");
+  await press("[", "Latest of 4", "Latest");
+  await press("]", "3 of 4", "Middle");
+  await press("]", "2 of 4", "Newer");
+
+  // An edit makes a note the latest: the older ones follow it, and quick presses all count.
+  await page.keyboard.press("Meta+ArrowRight");
+  await page.keyboard.type("!");
+  await press("]", "Latest of 4", "Newer!");
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Alt+Meta+ArrowDown");
+  await expect(where).toHaveText("Oldest of 4");
+  await press("]", "3 of 4", "Middle");
+});
+
 test("a link to a note opens it here, in either form, and says when that note was deleted", async ({ page }) => {
   await openHarness(page, ["Target one\n\nbody", "Target two\n\nbody", "Links"]);
   const ids = Object.fromEntries((await storedNotes(page)).map((note) => [note.title, note.id]));
