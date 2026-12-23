@@ -304,7 +304,9 @@ test.describe("chrome sizing", () => {
       await page.keyboard.press("Alt+Meta+Comma");
       await expect(page.getByTestId("format-bar")).toBeVisible();
 
-      // The toolbar, footer, and format bar.
+      // The toolbar, footer, and format bar, once the panel has grown to the bar's minimum width.
+      await expect.poll(async () => (await controls(page)).overlaps).toEqual([]);
+      await settle(page);
       let found = await controls(page);
       expect(found.small, "controls under the floor").toEqual([]);
       expect(found.overlaps).toEqual([]);
