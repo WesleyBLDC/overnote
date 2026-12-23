@@ -170,6 +170,26 @@ final class NotesWebView: WKWebView {
     var dragRects: [NSRect] = []
     weak var resizeOverlay: ResizeOverlayView?
 
+    /// WebKit keeps its own text checking switches, read once per process from the user defaults. Spell checking
+    /// starts off there, which left Settings' Spellcheck without effect: the page's `spellcheck` attribute can only
+    /// turn checking off. Quotes and dashes start on, which would keep replacing them after Settings turned
+    /// Smart quotes and dashes off; the editor's own rules do that job. These are defaults, so a choice made in the
+    /// web view's Spelling and Grammar menu still wins.
+    static func registerTextCheckingDefaults() {
+        UserDefaults.standard.register(defaults: [
+            "WebContinuousSpellCheckingEnabled": true,
+            "WebAutomaticQuoteSubstitutionEnabled": false,
+            "WebAutomaticDashSubstitutionEnabled": false,
+        ])
+    }
+
+    /// Whether WebKit has the text checking `action` on, as its menu item would show it.
+    func isTextCheckingOn(_ action: String) -> Bool {
+        let item = NSMenuItem(title: "", action: NSSelectorFromString(action), keyEquivalent: "")
+        _ = (self as NSUserInterfaceValidations).validateUserInterfaceItem(item)
+        return item.state == .on
+    }
+
     /// The point of `event` in this view, with a top left origin.
     private func topLeftPoint(of event: NSEvent) -> NSPoint {
         let point = convert(event.locationInWindow, from: nil)
