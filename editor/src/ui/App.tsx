@@ -534,7 +534,7 @@ export function App({ api }: { api: Api }) {
           title: "New Note",
           shortcut: "⌘N",
           section: "notes",
-          icon: "plus",
+          icon: "newNote",
           enabled: !blank,
           run: () => void session.newNote(),
         },
@@ -559,7 +559,7 @@ export function App({ api }: { api: Api }) {
                 run: () => void session.togglePin(),
               },
             ]),
-        { id: "browse", title: "Browse Notes", shortcut: "⌘P", section: "notes", icon: "browse", push: "browse" },
+        { id: "browse", title: "Browse Notes", shortcut: "⌘P", section: "notes", icon: "notes", push: "browse" },
         {
           id: "back",
           title: "Go Back",
@@ -1174,9 +1174,16 @@ export function App({ api }: { api: Api }) {
           notify={notify}
           onChange={updateSettings}
           onReset={() =>
-            attempt("reset the settings", async () => {
-              await resetSettings();
-              notify("Settings reset to defaults", "success");
+            setConfirm({
+              title: "Reset all settings?",
+              message:
+                "Every setting, the zoom, and the window's size and place go back to their defaults. Notes stay as they are.",
+              confirm: "Reset",
+              onConfirm: () =>
+                void attempt("reset the settings", async () => {
+                  await resetSettings();
+                  notify("Settings reset to defaults", "success");
+                }),
             })
           }
           onDeleteAll={deleteAll}

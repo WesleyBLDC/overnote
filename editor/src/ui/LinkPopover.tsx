@@ -2,7 +2,7 @@
 import type { Notify } from "../lib/notice";
 import { normalizeLinkHref } from "@overnote/core";
 import type { Editor } from "@tiptap/core";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { focusEditorNow } from "../editor/commands";
 import type { LinkTarget } from "../editor/linkRange";
 import { useDropdownPlacement } from "./hooks";
@@ -41,6 +41,13 @@ export function LinkPopover({ editor, target, onClose, notify, openUrl, copy }: 
       rootRef.current?.focus();
     }
   }, [mode]);
+
+  // The popover holds the link's positions, so any change to the note (typing past it, an outside edit) closes it
+  // before it can act on the wrong text.
+  useEffect(() => {
+    editor.on("update", onClose);
+    return () => void editor.off("update", onClose);
+  }, [editor, onClose]);
 
   const close = () => {
     onClose();

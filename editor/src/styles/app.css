@@ -95,7 +95,7 @@ button:focus-visible,
 }
 
 kbd {
-  font-family: var(--font-mono);
+  font-family: var(--font-keys);
   font-size: var(--font-size-small);
   font-weight: var(--font-weight-secondary);
   color: var(--text-tertiary);
@@ -120,7 +120,7 @@ kbd {
   background: var(--keycap-bg);
   box-shadow: inset 0 0 0 var(--hairline) var(--keycap-border);
   color: var(--keycap-text);
-  font-family: var(--font-mono);
+  font-family: var(--font-keys);
   font-size: var(--font-size-label);
   font-weight: var(--font-weight-secondary);
   line-height: 1;
@@ -312,7 +312,7 @@ kbd {
 
 .tooltip kbd {
   margin-left: var(--space-0);
-  font-family: var(--font-mono);
+  font-family: var(--font-keys);
   color: var(--tooltip-key);
 }
 
@@ -378,6 +378,7 @@ kbd {
   box-shadow: inset 0 0 0 var(--hairline) var(--border);
   font-size: var(--font-size-secondary);
   font-weight: var(--font-weight-secondary);
+  white-space: nowrap;
   transition: background-color var(--duration-pop) var(--ease-out);
 }
 
@@ -687,6 +688,12 @@ html[data-high-zoom="true"] .format-bar {
 
 @keyframes fade-in {
   from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
     opacity: 0;
   }
 }
@@ -1042,6 +1049,11 @@ html[data-high-zoom="true"] .find-bar {
   z-index: 40;
 }
 
+.panel-backdrop {
+  background: var(--search-scrim);
+  animation: fade-in var(--duration-fast) var(--ease-out);
+}
+
 .dialog-backdrop {
   display: flex;
   align-items: center;
@@ -1097,6 +1109,10 @@ html[data-high-zoom="true"] .find-bar {
   animation: panel-out var(--duration-pop) var(--ease-in) forwards;
 }
 
+.panel-ghost .panel-backdrop {
+  animation: fade-out var(--duration-pop) var(--ease-in) forwards;
+}
+
 /* The copy is a still frame: nothing inside it replays its entrance while the whole fades out. */
 .panel-ghost .panel * {
   animation: none;
@@ -1109,7 +1125,7 @@ html[data-high-zoom="true"] .find-bar {
   align-items: center;
   gap: calc(12rem / 14);
   height: var(--search-field-height);
-  padding: 0 calc(18rem / 14);
+  padding: 0 var(--search-gutter);
 }
 
 .search-field > .icon {
@@ -1130,12 +1146,21 @@ html[data-high-zoom="true"] .find-bar {
 
 /* The sort pill on the right of the field: the token's chip, 12 px, opening the sort menu. */
 .search-sort {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(3rem / 14);
+  padding-right: calc(5rem / 14);
   border: 0;
   font-size: var(--font-size-pill);
   font-weight: var(--font-weight-secondary);
   color: var(--text-secondary);
   white-space: nowrap;
   transition: background-color var(--duration-pop) var(--ease-out);
+}
+
+.search-sort .icon {
+  width: calc(11rem / 14);
+  height: calc(11rem / 14);
 }
 
 .search-sort:hover,
@@ -1151,6 +1176,7 @@ html[data-high-zoom="true"] .find-bar {
   background: transparent;
   box-shadow: none;
   font-size: var(--font-size-search);
+  text-overflow: ellipsis;
 }
 
 /* The key actions row: five chips, then the outlined All actions chip on the right. */
@@ -1159,7 +1185,7 @@ html[data-high-zoom="true"] .find-bar {
   flex: none;
   flex-wrap: wrap;
   gap: calc(6rem / 14);
-  padding: 0 calc(14rem / 14) calc(12rem / 14);
+  padding: 0 var(--search-gutter) calc(12rem / 14);
 }
 
 .search-chip {
@@ -1193,7 +1219,7 @@ html[data-high-zoom="true"] .find-bar {
 
 .search-chip kbd,
 .search-footer kbd {
-  font-family: var(--font-mono);
+  font-family: var(--font-keys);
   font-size: var(--font-size-micro);
   color: var(--text-tertiary);
 }
@@ -1215,7 +1241,6 @@ html[data-high-zoom="true"] .find-bar {
 
 .search-body > .panel-list {
   flex: 1;
-  padding: calc(6rem / 14);
 }
 
 .panel.is-split .search-body > .panel-list {
@@ -1232,8 +1257,35 @@ html[data-high-zoom="true"] .find-bar {
   overflow: hidden;
 }
 
-/* A narrow panel drops the right pane first; the list takes the width. */
-@container panel (max-width: 559px) {
+/*
+ * A narrow panel drops the right pane first; the list takes the width. The width is in rem, so it follows zoom: 560
+ * points at 100%, and wider when everything in the box is drawn larger.
+ */
+@container panel (max-width: 39.99rem) {
+  /* The box nearly fills the panel here, so its corners follow the panel's instead of bulging past them. */
+  .panel {
+    border-radius: var(--radius-menu);
+  }
+
+  /* The corner chips and the toolbar's hairline sit under the box's edges, where they would stick out. */
+  .app:has(> .panel-backdrop) .footer {
+    visibility: hidden;
+  }
+
+  .app:has(> .panel-backdrop) .toolbar::after {
+    opacity: 0;
+  }
+
+  .search-field {
+    gap: calc(10rem / 14);
+    height: calc(50rem / 14);
+  }
+
+  .panel-search,
+  .panel-search:focus {
+    font-size: var(--font-size-search-compact);
+  }
+
   .panel.is-split .search-body > .panel-list {
     flex: 1;
     width: auto;
@@ -1260,7 +1312,7 @@ html[data-high-zoom="true"] .find-bar {
 }
 
 .search-submenu {
-  padding: calc(6rem / 14);
+  padding: var(--search-row-inset);
   overflow-y: auto;
 }
 
@@ -1318,7 +1370,7 @@ html[data-high-zoom="true"] .find-bar {
   align-items: center;
   gap: var(--space-4);
   height: calc(34rem / 14);
-  padding: 0 calc(18rem / 14);
+  padding: 0 var(--search-gutter);
   box-shadow: inset 0 var(--hairline) 0 var(--border);
   font-size: var(--font-size-small);
   white-space: nowrap;
@@ -1326,11 +1378,11 @@ html[data-high-zoom="true"] .find-bar {
 }
 
 .search-footer kbd {
-  font-family: inherit;
+  margin-right: calc(1rem / 14);
   font-size: inherit;
 }
 
-/* Shortcuts in Search are quiet text (Geist Mono 10.5, tertiary), not keycaps. */
+/* Shortcuts in Search are quiet text (10.5, tertiary), not keycaps. */
 .panel .keys {
   gap: calc(1rem / 14);
 }
@@ -1342,13 +1394,13 @@ html[data-high-zoom="true"] .find-bar {
   border: 0;
   background: none;
   box-shadow: none;
-  font-family: var(--font-mono);
+  font-family: var(--font-keys);
   font-size: var(--font-size-micro);
   color: var(--text-tertiary);
 }
 
 /* Under the design's 700 point box the chips drop their shortcuts first, so the row stays one line. */
-@container panel (max-width: 739px) {
+@container panel (max-width: 52.8rem) {
   .search-chip kbd {
     display: none;
   }
@@ -1360,19 +1412,17 @@ html[data-high-zoom="true"] .find-bar {
 
 /* Section titles in sentence case, on the same line as the row titles. */
 .panel .menu-section {
-  padding: var(--space-2) calc(10rem / 14) var(--space-1);
+  padding: var(--space-2) calc(var(--search-gutter) - var(--search-row-inset)) var(--space-1);
   letter-spacing: 0;
   text-transform: none;
 }
 
+/* The inset is also the room a focused row's ring needs inside the scrolling list. */
 .panel-list {
-  /* Room for a focused row's ring inside the scrolling list, without moving the rows. */
-  --ring-room: calc(var(--focus-gap-width) + var(--focus-ring-width));
-  margin: calc(-1 * var(--ring-room));
-  padding: var(--ring-room);
+  padding: var(--search-row-inset);
   overflow-y: auto;
   min-height: 0;
-  scroll-padding: var(--space-1) 0;
+  scroll-padding: var(--search-row-inset) 0;
   animation: fade-in var(--duration-pop) var(--ease-out);
 }
 
@@ -1382,7 +1432,7 @@ html[data-high-zoom="true"] .find-bar {
   gap: calc(10rem / 14);
   width: 100%;
   min-height: max(var(--row-height), var(--hit-floor));
-  padding: var(--space-2) calc(10rem / 14);
+  padding: var(--space-2) calc(var(--search-gutter) - var(--search-row-inset));
   border: 0;
   border-radius: var(--radius-search-row);
   background: transparent;
@@ -1423,6 +1473,8 @@ html[data-high-zoom="true"] .find-bar {
   flex-direction: column;
   gap: 0.05rem;
   min-width: 0;
+  /* A title and its meta line read as one thing, tighter than the page's text. */
+  line-height: 1.4;
 }
 
 .panel-row-title {
@@ -1505,26 +1557,7 @@ html[data-high-zoom="true"] .panel-row-subtitle {
   margin-top: var(--space-2);
 }
 
-/* ---- Panel states: the leading pin slot and first load skeletons ---- */
-
-/* Every browse row keeps the slot while any row is pinned, so the titles line up. */
-.panel-row-leading {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 1rem;
-  color: var(--text-tertiary);
-}
-
-.panel-row-leading .icon {
-  width: 0.85rem;
-  height: 0.85rem;
-}
-
-.panel-row.is-selected .panel-row-leading {
-  color: var(--text-secondary);
-}
+/* ---- Panel states: first load skeletons ---- */
 
 .panel-skeleton {
   pointer-events: none;
@@ -1550,8 +1583,6 @@ html[data-high-zoom="true"] .panel-row-subtitle {
 .panel-skeleton-row:nth-child(even) .panel-row-title > .skeleton-line {
   width: 42%;
 }
-
-/* ---- Settings view (⌘,) ---- */
 
 /* ---- Settings (board 08, SPEC §10): a page over the note, with its own header as the drag bar ---- */
 
@@ -1649,6 +1680,7 @@ html[data-high-zoom="true"] .panel-row-subtitle {
 }
 
 .settings-row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1661,18 +1693,24 @@ html[data-high-zoom="true"] .panel-row-subtitle {
   cursor: default;
 }
 
-/* Hairline dividers between the rows of a group, inset to the text. */
-.settings-row + .settings-row {
-  box-shadow: inset 0 var(--hairline) 0 var(--border);
+/* Hairline dividers between the rows of a group, inset to the text and the controls. */
+.settings-row + .settings-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: var(--space-2);
+  left: var(--space-2);
+  height: var(--hairline);
+  background: var(--border);
 }
 
 .settings-row.is-selected {
   background: var(--row-selected);
-  box-shadow: none;
 }
 
-.settings-row.is-selected + .settings-row {
-  box-shadow: none;
+.settings-row.is-selected::before,
+.settings-row.is-selected + .settings-row::before {
+  visibility: hidden;
 }
 
 .settings-row-title {
@@ -1686,17 +1724,25 @@ html[data-high-zoom="true"] .panel-row-subtitle {
   color: var(--text-secondary);
 }
 
+/* The detail gives way long before the title does. */
 .settings-row-detail {
+  display: flex;
+  flex: 0 1000 auto;
   min-width: 0;
-  overflow: hidden;
   white-space: nowrap;
-  text-overflow: ellipsis;
   font-size: var(--font-size-small);
   color: var(--text-tertiary);
 }
 
+/* A path is cut in its middle: the start shortens and the last folder stays. */
+.settings-row-detail > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 /* The control sits at the row's right edge. */
 .settings-row > :is(.toggle, .segmented, .stepper, .settings-menu, .settings-button) {
+  flex: none;
   margin-left: auto;
 }
 
@@ -1833,22 +1879,6 @@ html[data-high-zoom="true"] .panel-row-subtitle {
 
 .settings-button.is-danger:hover:not(:disabled) {
   background: color-mix(in srgb, var(--danger) 10%, transparent);
-}
-
-.panel-banner {
-  margin: var(--space-1) var(--space-3) var(--space-2);
-  font-size: var(--font-size-small);
-  color: var(--text-tertiary);
-}
-
-.dot {
-  display: inline-block;
-  width: 0.4rem;
-  height: 0.4rem;
-  margin-right: 0.15rem;
-  border-radius: 50%;
-  background: var(--accent);
-  vertical-align: 0.05rem;
 }
 
 /* The confirm dialog (SPEC §11): 14 point corners, 18 points of padding, over a dimmed panel. */
@@ -2020,7 +2050,7 @@ html[data-high-zoom="true"] .panel-row-subtitle {
   stroke-width: 2.2;
 }
 
-/* The action (Undo, Unpin, Retry): 24 tall on white 10% / ink 7%, with its shortcut in quiet mono. */
+/* The action (Undo, Unpin, Retry): 24 tall on white 10% / ink 7%, with its shortcut in quiet text. */
 .notice-action {
   display: inline-flex;
   align-items: center;
@@ -2036,7 +2066,7 @@ html[data-high-zoom="true"] .panel-row-subtitle {
 }
 
 .notice-shortcut {
-  font-family: var(--font-mono);
+  font-family: var(--font-keys);
   font-size: var(--font-size-micro);
   font-weight: normal;
   color: var(--text-tertiary);
@@ -2303,7 +2333,7 @@ html[data-scrollbars="legacy"] .app:has(.popover, .menu) .content::-webkit-scrol
   padding: calc(1rem / 14) calc(5rem / 14);
   background: none;
   box-shadow: inset 0 0 0 var(--hairline) var(--border-strong);
-  font-family: var(--font-mono);
+  font-family: var(--font-keys);
   font-size: var(--font-size-micro);
   color: var(--text-tertiary);
 }

@@ -920,6 +920,13 @@ test("slash menu and link popover", async ({ page }) => {
   await expect(popover).toHaveAttribute("data-mode", "view");
   await popover.getByRole("button", { name: "Open Link" }).click();
   await expect.poll(async () => (await calls(page, "app.openURL")).length).toBe(2);
+  // Typing on closes the popover, which holds positions the edit has moved.
+  await editor(page).locator("a").click();
+  await expect(popover).toHaveAttribute("data-mode", "view");
+  await page.keyboard.press("Meta+ArrowRight");
+  await page.keyboard.type("!");
+  await expect(popover).toHaveCount(0);
+  await page.keyboard.press("Backspace");
   await editor(page).locator("a").click();
   await expect(popover).toHaveAttribute("data-mode", "view");
   await popover.getByRole("button", { name: "Unlink" }).click();

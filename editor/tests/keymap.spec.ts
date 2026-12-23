@@ -377,8 +377,14 @@ test("⌘, opens Settings: controls write through settings.set and follow settin
   await expect(page.getByTestId("zoom-value")).toHaveText("150%");
   await expect(page.getByTestId("countMode-words")).toHaveAttribute("aria-checked", "true");
 
-  // Reset all settings puts every option back and says so.
+  // Reset all settings asks first, then puts every option back and says so.
   await page.getByTestId("run-reset").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("confirm-dialog")).toHaveCount(0);
+  await expect(page.getByTestId("settings-search")).toBeFocused();
+  expect(await calls(page, "settings.reset")).toHaveLength(0);
+  await page.getByTestId("run-reset").click();
+  await page.getByTestId("confirm-dialog").getByRole("button", { name: "Reset" }).click();
   await expect.poll(async () => (await calls(page, "settings.reset")).length).toBe(1);
   for (const id of ["escapeLosesFocus", "windowAutoSize", "hideWhileScreenSharing", "showFormatBar"])
     await expect(sw(id)).toHaveAttribute("aria-checked", "false");

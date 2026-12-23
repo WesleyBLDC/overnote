@@ -21,7 +21,14 @@ export function ConfirmDialog({ request, onClose }: { request: ConfirmRequest; o
   // (replaced by another request, or the window closing it), so whoever waits on it never hangs.
   const settled = useRef(false);
   // Focus in the commit that shows the dialog: a key typed right after it opens must not reach the page behind it.
-  useLayoutEffect(() => (typedRef.current ?? cancelRef.current)?.focus(), []);
+  // Closing hands focus back to where it was, so the keys of Settings, Search, or the note work again at once.
+  useLayoutEffect(() => {
+    const before = document.activeElement;
+    (typedRef.current ?? cancelRef.current)?.focus();
+    return () => {
+      if (before instanceof HTMLElement && before.isConnected) before.focus({ preventScroll: true });
+    };
+  }, []);
   // Checked a microtask later, so StrictMode's dev-only unmount and remount does not count as going away.
   const mounted = useRef(false);
   useEffect(() => {
