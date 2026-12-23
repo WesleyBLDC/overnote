@@ -1,8 +1,13 @@
+import type { NoteStep } from "../session/session";
 import { Icon, type IconName } from "./icons";
+import { NotePosition } from "./NotePosition";
 import { Tooltip } from "./Tooltip";
 
 interface ToolbarProps {
   title: string;
+  /** Where ⌘[ or ⌘] just landed, shown over the title for a moment. */
+  step: NoteStep | null;
+  stepVisible: boolean;
   onClose: () => void;
   onActions: () => void;
   onBrowse: () => void;
@@ -68,7 +73,8 @@ export function CloseButton({ onClose }: { onClose: () => void }) {
  * Top bar: Close on the left, an empty middle that drags the window, and the icon buttons on the right, always shown.
  * The title fades into the middle only once the note's first line has scrolled away (useScrollEdges).
  */
-export function Toolbar({ title, onClose, onActions, onBrowse, onNew, terminalOpen, onTerminal }: ToolbarProps) {
+export function Toolbar(props: ToolbarProps) {
+  const { title, step, stepVisible, onClose, onActions, onBrowse, onNew, terminalOpen, onTerminal } = props;
   return (
     <header className="toolbar" data-testid="toolbar">
       <div className="toolbar-leading">
@@ -77,6 +83,7 @@ export function Toolbar({ title, onClose, onActions, onBrowse, onNew, terminalOp
       <h1 className="toolbar-title" data-testid="title" title={title}>
         {title}
       </h1>
+      <NotePosition step={step} visible={stepVisible} />
       <div className="toolbar-actions">
         <ToolbarButton
           icon="terminal"

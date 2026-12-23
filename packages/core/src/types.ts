@@ -149,6 +149,10 @@ export interface WindowData {
   nextNoteId: NoteId | null;
   /** Pin order, at most 9 (⌘1 through ⌘9); ⌘0 is reset zoom. */
   pinnedShortcutNoteIds: NoteId[];
+  /** Where `current` sits in updatedAt desc order, the latest note being 1; 0 when there is none. */
+  position: number;
+  /** All live notes. */
+  total: number;
 }
 
 /** Error payload used by both the socket and the bridge. */

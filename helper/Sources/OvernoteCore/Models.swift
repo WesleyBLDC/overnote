@@ -165,6 +165,10 @@ public struct WindowData: Equatable, Sendable {
     public var nextNoteId: String?
     /// Live pinned notes in pin order, at most `maxPinShortcuts` (⌘1 through ⌘9).
     public var pinnedShortcutNoteIds: [String]
+    /// Where `current` sits in window stack order, the latest note being 1; 0 when there is none.
+    public var position: Int
+    /// All live notes.
+    public var total: Int
 
     public static let maxPinShortcuts = 9
 
@@ -174,6 +178,7 @@ public struct WindowData: Equatable, Sendable {
             "previousNoteId": .optional(previousNoteId, JSONValue.string),
             "nextNoteId": .optional(nextNoteId, JSONValue.string),
             "pinnedShortcutNoteIds": .array(pinnedShortcutNoteIds.map(JSONValue.string)),
+            "position": .int(Int64(position)), "total": .int(Int64(total)),
         ]
     }
 }

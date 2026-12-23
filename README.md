@@ -33,7 +33,7 @@ Press it again and it is gone.
 - Markdown as you type, a `/` block menu (text, lists, quote, code, divider) with each block's Markdown shortcut, emoji picker, a format island you can pin with Aa (⌥⌘,), and a corner count that switches between words and characters (or hides)
 - Tasks (⌘↩), nested lists, syntax-highlighted code, find and replace (⌘F)
 - Search (⌘P): notes with a live preview and match snippets, a sort menu (last opened, modified, created, title, length), key actions, and every action behind ⌘K or `>`
-- Pins (⇧⌘P, ⌘1–⌘9), history (⌘[ / ⌘])
+- Pins (⇧⌘P, ⌘1–⌘9), and ⌘[ / ⌘] to step through notes, with "3 of 88" shown for a moment
 - Window placement: Fill Left / Right / Screen / Centre (⌃⌥ arrows, ⌘K, or the menu bar)
 - Terminal drawer under the note (⌃` or the toolbar), backed by a kept Herdr terminal when `hc` is installed, else your login shell
 - Export and copy as Markdown, HTML, or plain text; Undo after deleting a note (⌘Z), and Recently Deleted for 60 days
@@ -97,7 +97,7 @@ Everything saves automatically.
 | ⌘N / ⌘D | New / duplicate |
 | ⇧⌘P | Pin or unpin |
 | ⌘1–⌘9 | Open pinned 1–9 |
-| ⌘[ / ⌘] | Back / forward |
+| ⌘[ / ⌘] | Back, or the next older note / forward, or the next newer note |
 | ⌘F | Find (⌥⌘↓ for replace) |
 | ⇧⌘C / ⇧⌘E | Copy / export |
 | ⇧⌘D / ⇧⌘L | Deeplink / Quicklink |
