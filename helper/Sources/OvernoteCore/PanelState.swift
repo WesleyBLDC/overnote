@@ -114,3 +114,33 @@ public struct PanelHeightState: Equatable, Sendable {
         return min(max(height, minimum), available).rounded()
     }
 }
+
+/// The terminal drawer under the note (`window.setDrawer`), and the note's way back once it
+/// closes: the helper moves the note up when the drawer needs the room. Free of AppKit.
+public enum PanelDrawer: Equatable, Sendable {
+    case closed
+    /// `home` is where the note goes when the drawer closes. `resting` is where the helper left it
+    /// for this height: a note found anywhere else was moved meanwhile, and stays there.
+    case open(height: CGFloat, home: CGRect, resting: CGRect)
+
+    /// The drawer's height in points, 0 when closed.
+    public var height: CGFloat {
+        guard case .open(let height, _, _) = self else { return 0 }
+        return height
+    }
+
+    /// Opens, resizes, or (at 0) closes the drawer under a note at `note`. Returns the frame the
+    /// note should take, before keeping it on screen: its home on close, else where it is.
+    public mutating func resize(to height: CGFloat, note: CGRect) -> CGRect {
+        var home = note
+        if case .open(_, let earlier, let resting) = self, resting == note { home = earlier }
+        self = height > 0 ? .open(height: height, home: home, resting: note) : .closed
+        return height > 0 ? note : home
+    }
+
+    /// The helper made room for the drawer and left the note at `note`.
+    public mutating func settle(at note: CGRect) {
+        guard case .open(let height, let home, _) = self else { return }
+        self = .open(height: height, home: home, resting: note)
+    }
+}

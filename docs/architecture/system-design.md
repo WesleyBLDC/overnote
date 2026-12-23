@@ -55,7 +55,7 @@ Details are in "App mode and handover" in [`../architecture.md`](../architecture
 - **The editor owns interaction state.**
   `NoteSession` (`editor/src/session/session.ts`) owns which note is open, autosave, history, and merging outside changes; the helper keeps only what must persist (current note id, settings, panel frame).
 - **The panel geometry rules are pure.**
-  `PanelGeometry` and `PanelSizing` in `OvernoteCore` compute placements and minimum sizes, and `PanelShowState` and `PanelHeightState` hold the show and height rules (when a show waits for the first height report, what completes it, and temporary growth), all with no AppKit, so they are unit tested; `PanelController` applies them.
+  `PanelGeometry` and `PanelSizing` in `OvernoteCore` compute placements and minimum sizes, and `PanelShowState`, `PanelHeightState`, and `PanelDrawer` hold the show, height, and drawer rules (when a show waits for the first height report, what completes it, temporary growth, and where the note goes when the drawer closes), all with no AppKit, so they can be tested without a window; `PanelController` applies them.
 - **`OvernoteCore` has no AppKit.**
   The Swift package splits into `OvernoteCore` (repository, dispatcher, socket, backups, lifecycle) and `OvernoteHelper` (the AppKit and WebKit shell).
   `OvernoteCore` talks to the window only through the `HelperHost` protocol, which `PanelController` implements in the app and `RecordingHost` implements for `--headless` runs and tests.
@@ -341,6 +341,7 @@ flowchart TB
 
 `main.tsx` installs `window.overnoteBridge` (a `BridgeClient`) before anything is sent, and in the dev server installs `mockBridge` when no native handler exists.
 `App.tsx` creates the Tiptap editor and hands `NoteSession` an `EditorPort`, so the session has no React or DOM dependency and is unit tested.
+Every command of the panel is data in `search/actions.ts`: it takes what the note allows and what each command does, and `App.tsx` supplies both.
 `NoteSession` talks to the helper only through the typed `createApi` wrapper, and uses core for `buildNoteContent`, `loadDoc`, and `mergeDocs`.
 
 ### Level 3: Components of the Raycast extension

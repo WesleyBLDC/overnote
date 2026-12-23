@@ -23,18 +23,15 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
     private var reportedMinimum: CGSize?
     /// The smallest the note may be, for every way its size is set (`PanelSizing`).
     var minimumSize: CGSize { PanelSizing.minimumSize(reported: reportedMinimum) }
-    /// The terminal drawer's height in points (`window.setDrawer`), 0 when closed. The window is
-    /// the note plus the drawer below it; every remembered and computed frame is the note's.
-    private(set) var drawer: CGFloat = 0
-    /// The note's frame before the drawer opened and right after, so closing the drawer puts the
-    /// note back where it was when the person did not move or resize it meanwhile.
-    private var drawerOpening: (before: NSRect, after: NSRect)?
+    /// The terminal drawer (`PanelDrawer`). The window is the note plus the drawer below it;
+    /// every remembered and computed frame is the note's.
+    private var drawer = PanelDrawer.closed
     /// The drawer's terminal and its fast lane (`overnoteTerm`).
     private var terminal: TerminalBridge?
     /// The note's frame: the panel without the drawer.
-    var noteFrame: NSRect { PanelGeometry.note(window: panel.frame, drawer: drawer) }
+    var noteFrame: NSRect { PanelGeometry.note(window: panel.frame, drawer: drawer.height) }
     /// The smallest the window may be: the note's minimum plus the drawer.
-    private var windowMinimumSize: CGSize { CGSize(width: minimumSize.width, height: minimumSize.height + drawer) }
+    private var windowMinimumSize: CGSize { CGSize(width: minimumSize.width, height: minimumSize.height + drawer.height) }
     /// The app that was frontmost when the panel was shown; focus returns to it.
     private var previousApp: NSRunningApplication?
     private(set) var settings: Settings
@@ -152,7 +149,7 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
             bridge.onPageNavigation = { [weak self] in self?.pageDidNavigate() }
             self.bridge = bridge
             let terminal = TerminalBridge(webView: webView, logger: logger)
-            terminal.acceptsInput = { [weak self] in (self?.drawer ?? 0) > 0 }
+            terminal.acceptsInput = { [weak self] in (self?.drawer.height ?? 0) > 0 }
             contentController.add(WeakScriptMessageHandler(terminal), name: TerminalBridge.handlerName)
             self.terminal = terminal
         }
@@ -422,14 +419,14 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
 
     /// The part of a display's visible area the note may use: the drawer keeps the bottom.
     private func noteArea(_ screen: NSScreen) -> NSRect {
-        PanelGeometry.noteArea(visible: screen.visibleFrame, drawer: drawer)
+        PanelGeometry.noteArea(visible: screen.visibleFrame, drawer: drawer.height)
     }
 
     /// Every frame change the helper makes goes through here, so the window delegate never
     /// mistakes one for the system or a window manager placing the panel. `frame` is the note's;
     /// the drawer, when open, hangs below it.
     private func setFrame(_ frame: NSRect) {
-        let window = PanelGeometry.window(note: frame, drawer: drawer)
+        let window = PanelGeometry.window(note: frame, drawer: drawer.height)
         guard window != panel.frame else { return }
         applyingFrame = true
         defer { applyingFrame = false }
@@ -517,8 +514,8 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
     func userDidResize(from startWindow: NSRect, to endWindow: NSRect) {
         lastFrame = endWindow
         // The person resized the window; what is remembered is the note above the drawer.
-        let start = PanelGeometry.note(window: startWindow, drawer: drawer)
-        let end = PanelGeometry.note(window: endWindow, drawer: drawer)
+        let start = PanelGeometry.note(window: startWindow, drawer: drawer.height)
+        let end = PanelGeometry.note(window: endWindow, drawer: drawer.height)
         let heightChanged = PanelGeometry.changesHeight(from: start, to: end, tolerance: Self.heightTolerance)
         if heightChanged {
             // The user's height wins over a temporary growth that was in effect.
@@ -710,18 +707,12 @@ final class PanelController: NSObject, HelperHost, NSWindowDelegate {
     }
 
     private func applyDrawer(_ height: CGFloat) {
-        guard height != drawer else { return }
-        var note = noteFrame
-        let opening = drawer == 0
-        drawer = height
+        guard height != drawer.height else { return }
+        let note = drawer.resize(to: height, note: noteFrame)
         panel.minSize = windowMinimumSize
-        if height == 0, let restore = drawerOpening, restore.after == note {
-            note = restore.before
-        }
-        if height == 0 { drawerOpening = nil }
         guard let screen = panel.screen ?? screenUnderPointer else { return }
         setFrame(keepOnScreen(note, visible: noteArea(screen)))
-        if opening, height > 0 { drawerOpening = (before: note, after: noteFrame) }
+        drawer.settle(at: noteFrame)
     }
 
     func terminalOpen(cols: Int, rows: Int) async throws -> String {
