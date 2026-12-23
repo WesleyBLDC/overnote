@@ -103,7 +103,7 @@ export function panelActions(state: ActionState, run: ActionCommands): ActionLis
       {
         id: "back",
         title: "Go Back",
-        shortcut: "⌘[",
+        shortcut: "⌘]",
         section: "notes",
         icon: "back",
         enabled: canGoBack,
@@ -113,7 +113,7 @@ export function panelActions(state: ActionState, run: ActionCommands): ActionLis
       {
         id: "forward",
         title: "Go Forward",
-        shortcut: "⌘]",
+        shortcut: "⌘[",
         section: "notes",
         icon: "forward",
         enabled: canGoForward,
@@ -227,10 +227,11 @@ export function panelActions(state: ActionState, run: ActionCommands): ActionLis
       },
       {
         id: "formatBar",
-        title: "Toggle Format Bar",
+        title: settings.showFormatBar ? "Unpin Format Island" : "Pin Format Island",
         shortcut: "⌥⌘,",
         section: "window",
         icon: "format",
+        keywords: ["format bar", "toolbar"],
         run: () => run.updateSettings({ showFormatBar: !settings.showFormatBar }),
       },
       {

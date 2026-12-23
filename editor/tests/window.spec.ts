@@ -407,11 +407,11 @@ test("the corner: a words or characters count, only the selection while selectin
   await bar.getByRole("button", { name: "List" }).click();
   await page.getByRole("menuitemcheckbox", { name: /Checklist/ }).click();
   await expect(bar.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
-  // ⌘K reaches the same toggle.
+  // ⌘K has the same action, named for what it does now.
   await page.keyboard.press("Meta+k");
   await expect(page.getByTestId("command-panel")).toBeVisible();
-  await page.keyboard.type("Toggle Format Bar");
-  await expect(page.locator(".panel-row.is-selected")).toContainText("Toggle Format Bar");
+  await page.keyboard.type("Unpin Format Island");
+  await expect(page.locator(".panel-row.is-selected")).toContainText("Unpin Format Island");
   await page.keyboard.press("Enter");
   // Unpinned; it stays shown only because text is still selected.
   await expect(bar).not.toHaveClass(/is-pinned/);

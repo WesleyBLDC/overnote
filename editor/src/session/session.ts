@@ -520,8 +520,8 @@ export class NoteSession {
   }
 
   /**
-   * ⌘[ returns from a jump (Search, a link, a pin, a new note), and otherwise walks to the next older note. ⌘]
-   * repeats a jump ⌘[ returned from, and otherwise walks to the next newer note, up to the latest (history.ts names
+   * ⌘] returns from a jump (Search, a link, a pin, a new note), and otherwise walks to the next older note. ⌘[
+   * repeats a jump ⌘] returned from, and otherwise walks to the next newer note, up to the latest (history.ts names
    * the moves). Steps queue, so none is lost when the keys repeat. Resolves where the note on screen now sits, or
    * null when the step failed.
    */

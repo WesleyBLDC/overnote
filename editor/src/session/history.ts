@@ -1,5 +1,5 @@
 /**
- * The jumps ⌘[ can return from and ⌘] can repeat, owned by the editor (docs/architecture.md section 5, editor-owned
+ * The jumps ⌘] can return from and ⌘[ can repeat, owned by the editor (docs/architecture.md section 5, editor-owned
  * behavior). Three moves change it:
  * - a jump (Search, a link, a pin, a new note): `visit` remembers where it left, like a browser;
  * - a return or a repeat: `commitBack` and `commitForward`;
