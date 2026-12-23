@@ -409,7 +409,7 @@ export function SettingsPage(props: SettingsPageProps) {
                     aria-selected={index === selected}
                     className={`settings-row${index === selected ? " is-selected" : ""}${row.kind === "action" && row.danger ? " is-danger" : ""}`}
                     data-testid={`setting-${row.id}`}
-                    onMouseEnter={() => setSelected(index)}
+                    onMouseMove={() => setSelected(index)}
                     onMouseDown={keepFocus}
                     onClick={() => row.kind === "toggle" && activate(row, 0)}
                   >

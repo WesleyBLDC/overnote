@@ -141,7 +141,7 @@ export const EmojiPicker = forwardRef<EmojiPickerHandle, EmojiPickerProps>(funct
               aria-label={cell.label}
               className={`emoji-cell${i === selected && index !== quickButtonIndex ? " is-selected" : ""}`}
               tabIndex={i === selected && index !== quickButtonIndex ? 0 : -1}
-              onMouseEnter={() => setIndex(i)}
+              onMouseMove={() => setIndex(i)}
               onClick={() => onPick(cell.emoji)}
             >
               {cell.emoji}

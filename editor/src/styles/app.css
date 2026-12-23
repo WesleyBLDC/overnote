@@ -1108,11 +1108,11 @@ html[data-high-zoom="true"] .find-bar {
 /* ---- Search (board 07): notes (⌘P), all actions (⌘K), and the pushed list views ---- */
 
 /*
- * Centred over the note, 15% down, frosted, 18 point corners. Inside the panel whatever its size: the top moves up
- * and the box gets shorter before anything is cut off.
+ * Centred over the note, 15% down, frosted, 14 point corners. Inside the panel whatever its size: the top moves up
+ * as far as the top bar, which it never cuts through, and then the box gets shorter.
  */
 .panel {
-  --search-top: min(15%, max(var(--corner-inset), calc((100% - var(--search-max-height)) / 2)));
+  --search-top: max(var(--topbar-height), min(15%, calc((100% - var(--search-max-height)) / 2)));
   top: var(--search-top);
   left: 0;
   right: 0;
@@ -1140,6 +1140,11 @@ html[data-high-zoom="true"] .find-bar {
   height: min(var(--search-max-height), calc(100% - var(--search-top) - var(--corner-inset)));
 }
 
+/* All actions is a short list, so its box is only as tall as that list. */
+.panel.is-actions {
+  --search-max-height: calc(340rem / 14);
+}
+
 /* The closing panel: a static, inert copy that fades out while focus is already back in the note. */
 .panel-ghost {
   position: absolute;
@@ -1161,28 +1166,28 @@ html[data-high-zoom="true"] .find-bar {
   animation: none;
 }
 
-/* The field: 56 tall, a 20 point search icon (or the Actions token), and 21 point type. */
+/* The field: 42 tall, a 15 point search icon (or the Actions token), and 15 point type. */
 .search-field {
   display: flex;
   flex: none;
   align-items: center;
-  gap: calc(12rem / 14);
+  gap: calc(10rem / 14);
   height: var(--search-field-height);
   padding: 0 var(--search-gutter);
 }
 
 .search-field > .icon {
-  width: calc(20rem / 14);
-  height: calc(20rem / 14);
+  width: calc(15rem / 14);
+  height: calc(15rem / 14);
   color: var(--text-tertiary);
 }
 
 .search-token {
   flex: none;
-  padding: calc(3rem / 14) var(--space-2);
+  padding: calc(2rem / 14) calc(6rem / 14);
   border-radius: var(--radius-chip);
   background: var(--accent-soft);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-small);
   font-weight: var(--font-weight-label);
   color: var(--text);
 }
@@ -1192,9 +1197,9 @@ html[data-high-zoom="true"] .find-bar {
   display: inline-flex;
   align-items: center;
   gap: calc(3rem / 14);
-  padding-right: calc(5rem / 14);
+  padding-right: calc(4rem / 14);
   border: 0;
-  font-size: var(--font-size-pill);
+  font-size: var(--font-size-small);
   font-weight: var(--font-weight-secondary);
   color: var(--text-secondary);
   white-space: nowrap;
@@ -1227,21 +1232,21 @@ html[data-high-zoom="true"] .find-bar {
   display: flex;
   flex: none;
   flex-wrap: wrap;
-  gap: calc(6rem / 14);
-  padding: 0 var(--search-gutter) calc(12rem / 14);
+  gap: calc(5rem / 14);
+  padding: 0 var(--search-gutter) calc(8rem / 14);
 }
 
 .search-chip {
   display: inline-flex;
   align-items: center;
-  gap: calc(7rem / 14);
+  gap: calc(5rem / 14);
   height: max(var(--search-chip-height), var(--hit-floor));
-  padding: 0 calc(10rem / 14);
+  padding: 0 calc(8rem / 14);
   border: 0;
   border-radius: var(--radius-search-chip);
   background: var(--search-chip-fill);
   color: var(--text);
-  font-size: var(--font-size-caption);
+  font-size: var(--font-size-small);
   white-space: nowrap;
   transition: background-color var(--duration-pop) var(--ease-out);
 }
@@ -1255,8 +1260,8 @@ html[data-high-zoom="true"] .find-bar {
 }
 
 .search-chip .icon {
-  width: calc(14rem / 14);
-  height: calc(14rem / 14);
+  width: calc(13rem / 14);
+  height: calc(13rem / 14);
   color: var(--text-secondary);
 }
 
@@ -1305,8 +1310,12 @@ html[data-high-zoom="true"] .find-bar {
  * points at 100%, and wider when everything in the box is drawn larger.
  */
 @container panel (max-width: 39.99rem) {
-  /* The box nearly fills the panel here, so its corners follow the panel's instead of bulging past them. */
+  /*
+   * The box nearly fills the panel here, so its corners follow the panel's instead of bulging past them, and it starts
+   * right under the top bar instead of cutting through the note's title.
+   */
   .panel {
+    --search-top: var(--topbar-height);
     border-radius: var(--radius-menu);
   }
 
@@ -1317,16 +1326,6 @@ html[data-high-zoom="true"] .find-bar {
 
   .app:has(> .panel-backdrop) .toolbar::after {
     opacity: 0;
-  }
-
-  .search-field {
-    gap: calc(10rem / 14);
-    height: calc(50rem / 14);
-  }
-
-  .panel-search,
-  .panel-search:focus {
-    font-size: var(--font-size-search-compact);
   }
 
   .panel.is-split .search-body > .panel-list {
@@ -1368,16 +1367,16 @@ html[data-high-zoom="true"] .find-bar {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: var(--space-2);
+  gap: calc(6rem / 14);
   min-height: 0;
-  padding: calc(20rem / 14) calc(24rem / 14);
-  font-size: var(--font-size-secondary);
-  line-height: 1.65;
+  padding: calc(12rem / 14) calc(16rem / 14);
+  font-size: var(--font-size-pill);
+  line-height: 1.5;
   color: var(--text-secondary);
 }
 
 .search-preview-title {
-  font-size: var(--font-size-heading);
+  font-size: var(--font-size-subheading);
   font-weight: var(--font-weight-heading);
   line-height: var(--line-height-heading);
   color: var(--text);
@@ -1388,6 +1387,9 @@ html[data-high-zoom="true"] .find-bar {
   flex: 1;
   min-height: 0;
   overflow: hidden;
+  /* A long note fades out above its dates instead of ending in the middle of a line. */
+  -webkit-mask-image: linear-gradient(to top, transparent, black calc(20rem / 14));
+  mask-image: linear-gradient(to top, transparent, black calc(20rem / 14));
   white-space: pre-line;
   overflow-wrap: anywhere;
 }
@@ -1406,16 +1408,16 @@ html[data-high-zoom="true"] .find-bar {
   color: inherit;
 }
 
-/* The footer: 34 tall, the keys on the left and the count on the right. */
+/* The footer: 28 tall, the keys on the left and the count on the right. */
 .search-footer {
   display: flex;
   flex: none;
   align-items: center;
   gap: var(--space-4);
-  height: calc(34rem / 14);
+  height: calc(28rem / 14);
   padding: 0 var(--search-gutter);
   box-shadow: inset 0 var(--hairline) 0 var(--border);
-  font-size: var(--font-size-small);
+  font-size: var(--font-size-label);
   white-space: nowrap;
   color: var(--text-tertiary);
 }
@@ -1442,8 +1444,8 @@ html[data-high-zoom="true"] .find-bar {
   color: var(--text-tertiary);
 }
 
-/* Under the design's 700 point box the chips drop their shortcuts first, so the row stays one line. */
-@container panel (max-width: 52.8rem) {
+/* Under the full 640 point box the chips drop their shortcuts first, so the row stays one line. */
+@container panel (max-width: 48.5rem) {
   .search-chip kbd {
     display: none;
   }
@@ -1455,7 +1457,7 @@ html[data-high-zoom="true"] .find-bar {
 
 /* Section titles in sentence case, on the same line as the row titles. */
 .panel .menu-section {
-  padding: var(--space-2) calc(var(--search-gutter) - var(--search-row-inset)) var(--space-1);
+  padding: calc(6rem / 14) calc(var(--search-gutter) - var(--search-row-inset)) calc(2rem / 14);
   letter-spacing: 0;
   text-transform: none;
 }
@@ -1490,10 +1492,10 @@ html[data-high-zoom="true"] .find-bar {
 .panel-row {
   display: flex;
   align-items: center;
-  gap: calc(10rem / 14);
+  gap: calc(8rem / 14);
   width: 100%;
   min-height: max(var(--row-height), var(--hit-floor));
-  padding: var(--space-2) calc(var(--search-gutter) - var(--search-row-inset));
+  padding: calc(3rem / 14) calc(var(--search-gutter) - var(--search-row-inset));
   border: 0;
   border-radius: var(--radius-search-row);
   background: transparent;
@@ -1503,8 +1505,8 @@ html[data-high-zoom="true"] .find-bar {
 }
 
 .panel-row > .icon {
-  width: calc(15rem / 14);
-  height: calc(15rem / 14);
+  width: calc(14rem / 14);
+  height: calc(14rem / 14);
   color: var(--text-tertiary);
 }
 
@@ -1532,10 +1534,9 @@ html[data-high-zoom="true"] .find-bar {
   display: flex;
   flex: 1;
   flex-direction: column;
-  gap: 0.05rem;
   min-width: 0;
   /* A title and its meta line read as one thing, tighter than the page's text. */
-  line-height: 1.4;
+  line-height: 1.3;
 }
 
 .panel-row-title {
@@ -1571,8 +1572,6 @@ html[data-high-zoom="true"] .panel-row-subtitle {
 /* Two line rows (notes, deleted notes, settings). */
 .panel-row:has(.panel-row-subtitle) {
   min-height: var(--row-height-tall);
-  padding-top: var(--space-2);
-  padding-bottom: var(--space-2);
 }
 
 .panel-row-buttons {

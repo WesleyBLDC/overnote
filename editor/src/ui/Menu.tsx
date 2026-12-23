@@ -80,7 +80,7 @@ export function Menu({ items, anchor, onSelect, onClose, prefer = "above", align
             role="menuitemcheckbox"
             aria-checked={item.checked ?? false}
             className={`menu-item${i === index ? " is-selected" : ""}`}
-            onMouseEnter={() => setIndex(i)}
+            onMouseMove={() => setIndex(i)}
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => onSelect(item.id)}
             tabIndex={i === index ? 0 : -1}

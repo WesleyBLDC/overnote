@@ -121,7 +121,7 @@
   /* Window geometry, in points: zoom never changes it. */
   --radius-panel: 14px;
   --radius-menu: calc(12rem / 14);
-  --radius-search: calc(18rem / 14);
+  --radius-search: calc(14rem / 14);
   --radius-row: calc(8rem / 14);
   --radius-chip: calc(6rem / 14);
 
@@ -292,25 +292,24 @@
   --terminal-height: 360px;
 
   /* ---- window layout ---- */
-  /* Search (board 07): the box, its field, key action chips, and rows. */
-  --search-width: calc(700rem / 14);
+  /* Search (board 07): the box, its field, key action chips, and rows, all tighter than the board (SPEC §7) by the
+     maintainer's choice: compact, with 15 px type in the field instead of 21. */
+  --search-width: calc(640rem / 14);
   /*
    * Every row of Search starts and ends on this line: the field, the chips, the section titles, the rows' content, and
    * the footer. A row's fill reaches out to --search-row-inset, and its padding brings its content back to the line.
    */
-  --search-gutter: calc(16rem / 14);
-  --search-row-inset: calc(6rem / 14);
+  --search-gutter: calc(14rem / 14);
+  --search-row-inset: calc(5rem / 14);
   /* The note dimmed behind Search, so the box reads as the only thing in front (the board dims it too). */
   --search-scrim: rgba(0, 0, 0, 0.14);
-  --search-max-height: calc(520rem / 14);
-  --search-list-width: calc(270rem / 14);
-  --search-field-height: calc(56rem / 14);
-  --font-size-search: calc(21rem / 14);
-  /* In a narrow panel, where 21 px would cut the field's hint short. */
-  --font-size-search-compact: calc(17rem / 14);
-  --search-chip-height: calc(30rem / 14);
-  --radius-search-chip: calc(9rem / 14);
-  --radius-search-row: calc(10rem / 14);
+  --search-max-height: calc(440rem / 14);
+  --search-list-width: calc(264rem / 14);
+  --search-field-height: calc(42rem / 14);
+  --font-size-search: calc(15rem / 14);
+  --search-chip-height: calc(26rem / 14);
+  --radius-search-chip: calc(7rem / 14);
+  --radius-search-row: calc(7rem / 14);
   --search-chip-fill: rgba(24, 24, 27, 0.05);
   /* The square behind a menu row's glyph (slash menu). */
   --tile-fill: rgba(24, 24, 27, 0.06);
@@ -342,8 +341,8 @@
   /* In em, so it resolves against the note text where it is used. */
   --list-gutter: 1.55em;
   /* Panels (⌘K, browse, settings): row heights and widths. */
-  --row-height: 2.4rem;
-  --row-height-tall: 3.2rem;
+  --row-height: calc(28rem / 14);
+  --row-height-tall: calc(38rem / 14);
   --harness-backdrop: linear-gradient(135deg, #e9e9ec, #d6d6da);
   --harness-material: rgba(236, 236, 239, 0.7);
   --scrollbar-thumb: rgba(0, 0, 0, 0.22);

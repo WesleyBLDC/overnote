@@ -174,7 +174,7 @@ for (const [width, height, zoom] of [
         footerTop: box(".search-footer").top,
       };
     });
-    const gutter = 16 * zoom;
+    const gutter = 14 * zoom;
     for (const edge of [...layout.lefts, ...layout.rights]) expect(Math.abs(edge - gutter)).toBeLessThanOrEqual(1);
     expect(layout.hint).toBeLessThanOrEqual(layout.room);
     expect(layout.listBottom).toBeLessThanOrEqual(layout.footerTop);

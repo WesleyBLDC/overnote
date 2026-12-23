@@ -55,7 +55,6 @@ test("browse shows inert skeleton rows with note row geometry until the first pa
     [...el.querySelectorAll<HTMLElement>(".panel-row")].map((row) => row.offsetHeight),
   );
   expect(skeletonHeights.length).toBeGreaterThan(1);
-  for (const height of skeletonHeights) expect(height).toBeGreaterThanOrEqual(40);
   expect(await skeleton.getAttribute("aria-hidden")).toBe("true");
   await expect(page.getByTestId("browse-row")).toHaveCount(2);
   await expect(skeleton).toHaveCount(0);
@@ -337,4 +336,20 @@ test("the confirmation dialog names its message as the description", async ({ pa
   expect(id).toBeTruthy();
   await expect(page.locator(`#${id}`)).not.toBeEmpty();
   await expect(dialog.locator(`#${id}`)).toHaveCount(1);
+});
+
+test("a row under a resting mouse never takes the highlight from the keyboard", async ({ page }) => {
+  await openHarness(page, NOTES);
+  await page.keyboard.press("Meta+k");
+  await settle(page);
+  const zoom = page.getByTestId("submenu-zoom");
+  await zoom.hover();
+  await expect(zoom).toHaveAttribute("aria-selected", "true");
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("command-panel")).toHaveCount(0);
+  await page.keyboard.press("Meta+k");
+  await settle(page);
+  await expect(page.getByTestId("action-duplicate")).toHaveAttribute("aria-selected", "true");
+  await zoom.hover({ position: { x: 20, y: 10 } });
+  await expect(zoom).toHaveAttribute("aria-selected", "true");
 });
