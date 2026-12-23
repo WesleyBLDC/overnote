@@ -393,7 +393,10 @@ export function App({ api }: { api: Api }) {
   const counts = { characters: countCharacters(text), words: countWords(text) };
   const { from, to, empty } = editor.state.selection;
   const selectedText = empty ? "" : editor.state.doc.textBetween(from, to, "\n", "\n");
-  const selected = empty ? null : { characters: countCharacters(selectedText), words: countWords(selectedText) };
+  // The match Find has selected is not the person's selection: no format island, and the count stays the note's.
+  const finding = find !== null && !editor.isFocused;
+  const selected =
+    empty || finding ? null : { characters: countCharacters(selectedText), words: countWords(selectedText) };
   const title = displayTitle({ title: liveTitle, text });
   const blank = text.trim() === "";
   // Entirely empty: no preview and one empty paragraph. The hints overlay it and are never content.

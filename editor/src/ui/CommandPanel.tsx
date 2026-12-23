@@ -236,12 +236,14 @@ export function CommandPanel(props: CommandPanelProps) {
   const setIndex = (index: number) => dispatch({ type: "select", index });
 
   // The highlighted note's full text for the preview, fetched once per note while the panel is open.
+  // An action has none, so the pane shows the note it applies to: the one on screen.
   const previewNote = selectedRow?.kind === "note" ? selectedRow.note : null;
+  const previewId = split && view !== "deleted" ? (previewNote?.id ?? currentId) : null;
   const [fullNotes, setFullNotes] = useState<Map<NoteId, Note>>(() => new Map());
   useEffect(() => {
-    if (!previewNote || fullNotes.has(previewNote.id)) return;
+    if (!previewId || fullNotes.has(previewId)) return;
     let stale = false;
-    api.notes.get(previewNote.id).then(
+    api.notes.get(previewId).then(
       (note) => {
         if (!stale) setFullNotes((map) => new Map(map).set(note.id, note));
       },
@@ -250,7 +252,7 @@ export function CommandPanel(props: CommandPanelProps) {
     return () => {
       stale = true;
     };
-  }, [api, previewNote, fullNotes]);
+  }, [api, previewId, fullNotes]);
 
   // The selection glides into view on keyboard steps; a new view lands on it at once.
   const revealedView = useRef<PanelViewName | null>(null);
@@ -479,11 +481,13 @@ export function CommandPanel(props: CommandPanelProps) {
         </div>
       );
     }
-    if (!previewNote) return null;
-    const full = fullNotes.get(previewNote.id);
-    const title = displayTitle({ title: previewNote.title, text: previewNote.preview });
+    const full = previewId ? fullNotes.get(previewId) : undefined;
+    const shown = previewNote ?? full;
+    if (!shown) return null;
     // Until the note loads, a match deep in it still shows through the row's snippet.
-    const text = full?.text ?? (q && previewNote.snippet ? `\n${previewNote.snippet}` : previewNote.preview);
+    const text =
+      full?.text ?? (previewNote ? (q && previewNote.snippet ? `\n${previewNote.snippet}` : previewNote.preview) : "");
+    const title = displayTitle({ title: shown.title, text });
     // The body without its first line, which is the title above it.
     const body = text.slice(text.indexOf("\n") >= 0 ? text.indexOf("\n") + 1 : text.length).trim();
     return (
@@ -495,9 +499,9 @@ export function CommandPanel(props: CommandPanelProps) {
           <Highlight text={snippetAround(body, q, 80)} query={q} />
         </div>
         <div className="search-preview-meta">
-          <span>Created {shortDate(previewNote.createdAt)}</span>
-          <span>Edited {relativeTime(previewNote.updatedAt)}</span>
-          <span>{wordLabel(full ? countWords(full.text) : previewNote.wordCount)}</span>
+          <span>Created {shortDate(shown.createdAt)}</span>
+          <span>Edited {relativeTime(shown.updatedAt)}</span>
+          <span>{wordLabel(full ? countWords(full.text) : (previewNote?.wordCount ?? 0))}</span>
         </div>
       </div>
     );

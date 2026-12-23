@@ -64,8 +64,15 @@ test("the Terminal button opens a 24 row drawer below the note and the panel gro
   const rows = await page.evaluate(() => {
     const screen = document.querySelector(".terminal-drawer .xterm-screen")!.getBoundingClientRect();
     const host = document.querySelector(".terminal-drawer")!.getBoundingClientRect();
-    return { top: screen.top - host.top, bottom: host.bottom - screen.bottom };
+    return {
+      top: screen.top - host.top,
+      bottom: host.bottom - screen.bottom,
+      left: screen.left - host.left,
+      right: host.right - screen.right,
+    };
   });
+  // Text keeps the same margin on the right as on the left, at most one unfilled column more.
+  expect(rows.right).toBeGreaterThanOrEqual(rows.left);
   expect(rows.top).toBeGreaterThanOrEqual(0);
   expect(rows.bottom).toBeGreaterThanOrEqual(0);
   // The note keeps its size: the drawer takes only the space the panel grew by.
