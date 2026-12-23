@@ -46,6 +46,13 @@ test("a URL links the selection or inserts a link", async ({ page }) => {
   expect(word?.marks?.[0]?.attrs?.href).toBe("https://example.com");
 });
 
+test("a copied note link pastes as the note's title", async ({ page }) => {
+  const link = "overnote://note/01MACP3BAC9PXDVWANGG241MS5";
+  await paste(page, { "text/plain": link, "text/html": `<a href="${link}">Weekend project</a>` });
+  await expect(editor(page).locator("a")).toHaveText("Weekend project");
+  await expect(editor(page).locator("a")).toHaveAttribute("href", link);
+});
+
 test("rich HTML keeps lists, code takes text literally, plain paste has no formatting", async ({ page }) => {
   await paste(page, { "text/plain": "a b", "text/html": "<ul><li>a</li><li>b</li></ul>" });
   expect(await blocks(page)).toEqual(["list:bullet", "list:bullet"]);

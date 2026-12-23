@@ -175,7 +175,12 @@
   flex: 1;
   min-height: 0;
   /* Clear of the helper's 10 pt resize zones along the bottom and side edges. */
-  padding: var(--space-2) max(var(--edge-zone), var(--space-3)) max(var(--edge-zone), var(--space-2));
+  padding: var(--space-2) 0 max(var(--edge-zone), var(--space-2));
+}
+
+/* The side margins sit on xterm's own element: its fit addon subtracts that padding from the grid, but not the host's. */
+.terminal-host .xterm {
+  padding-inline: max(var(--edge-zone), var(--space-3));
 }
 
 /* xterm.js paints its own background; the well's token wins so both appearances match the theme. */

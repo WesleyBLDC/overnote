@@ -1006,7 +1006,7 @@ html[data-high-zoom="true"] .format-bar {
   z-index: 4;
   display: flex;
   flex-direction: column;
-  margin: 0 calc(12rem / 14) var(--space-1);
+  margin: 0 calc(12rem / 14) var(--space-3);
   padding: 0 var(--space-1) 0 var(--space-2);
   border-radius: var(--radius-find);
   background: var(--bg-raised);
@@ -1467,6 +1467,24 @@ html[data-high-zoom="true"] .find-bar {
   min-height: 0;
   scroll-padding: var(--search-row-inset) 0;
   animation: fade-in var(--duration-pop) var(--ease-out);
+}
+
+/*
+ * A list that goes on below its edge fades out there, instead of ending in the middle of a word. The fade sticks to
+ * the bottom of the scroller and is as tall as the space after the last row, so at the end it covers nothing.
+ */
+:is(.panel-list, .search-submenu, .slash-menu) {
+  padding-bottom: 0;
+}
+
+:is(.panel-list, .search-submenu, .slash-menu)::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: calc(14rem / 14);
+  background: linear-gradient(to top, var(--bg-raised), transparent);
+  pointer-events: none;
 }
 
 .panel-row {

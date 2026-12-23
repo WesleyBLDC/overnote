@@ -7,6 +7,7 @@ import {
   looksLikeMarkdown,
   looksLikeUrl,
   normalizeLinkHref,
+  noteLinkTarget,
   orderedMarkerLabels,
   parsePastedText,
   plainTextToDoc,
@@ -79,6 +80,10 @@ function sliceFromDoc(schema: Schema, json: ReturnType<typeof parsePastedText>):
   return new Slice(content, 0, 0);
 }
 
+/** The text of the first link in copied HTML. */
+const linkText = (html: string) =>
+  new DOMParser().parseFromString(html, "text/html").querySelector("a")?.textContent?.trim() ?? "";
+
 function pastePlugin(takePlainPaste: () => boolean): Plugin {
   return new Plugin({
     key: new PluginKey("notePaste"),
@@ -110,8 +115,10 @@ function pastePlugin(takePlainPaste: () => boolean): Plugin {
             const { from, to, empty } = state.selection;
             const tr = state.tr;
             if (empty) {
-              tr.insert(from, schema.text(candidate, [link.create({ href })]));
-              tr.setSelection(TextSelection.create(tr.doc, from + candidate.length));
+              // Copy Deeplink also puts the note's title on the clipboard; its id alone would say nothing here.
+              const label = (noteLinkTarget(href) && linkText(html)) || candidate;
+              tr.insert(from, schema.text(label, [link.create({ href })]));
+              tr.setSelection(TextSelection.create(tr.doc, from + label.length));
               tr.removeStoredMark(link);
             } else {
               tr.removeMark(from, to, link).addMark(from, to, link.create({ href }));

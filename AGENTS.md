@@ -10,6 +10,7 @@
 ## Rules
 
 - Clean room: build only from this repository's docs, code, and tests plus public library documentation; never read the Raycast app bundle or any reverse-engineering output.
+- Put effort into what people hit in daily use: no code, tests, or abstractions for rare edge cases, and no unit test an end-to-end check already covers.
 - Testing follows the Testing policy in `CONTRIBUTING.md`: keep unit tests to the essentials and delete redundant ones in areas you touch; a feature is done only when its end-to-end test passes; run `npm run verify` before calling work done.
 - CI runs only `npm run verify:fast` on pull requests, so a green CI run never replaces `npm run verify`.
 - Protocol changes update `docs/architecture.md` in the same change as the code, with a protocol version bump.

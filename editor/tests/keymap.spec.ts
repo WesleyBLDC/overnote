@@ -597,8 +597,8 @@ test("the red dot and ⌘M minimize (hide); Overnote.app alone lists Quit Overno
   await page.keyboard.press("Meta+Shift+d");
   const id = (await storedNotes(page))[0]!.id;
   await expect
-    .poll(async () => (await calls(page, "clipboard.copy")).at(-1)?.params.text)
-    .toBe(`overnote://note/${id}`);
+    .poll(async () => (await calls(page, "clipboard.copy")).at(-1)?.params)
+    .toEqual({ text: `overnote://note/${id}`, html: `<a href="overnote://note/${id}">Quit note</a>` });
   await page.keyboard.press("Meta+k");
   await expect(page.getByTestId("action-quit")).toBeVisible();
   await page.keyboard.type("quit");
