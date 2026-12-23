@@ -1,5 +1,29 @@
 # Overnote Changelog
 
+## [0.7.0] - 2026-12-23
+
+- ⌘[ now goes forward and ⌘] goes back, the other way round from before. Both step through newer and older notes too, and the top bar shows where you are, such as "3 of 88".
+- Links: `overnote://note/<id>` opens a note in Overnote.app, a link inside a note opens that note in the panel, and a copied link carries the note's title.
+- Search, All actions, and Settings: smaller type, tighter rows, no clipped labels, and the real note count.
+- A resting mouse no longer changes the highlighted row in a list.
+- Spellcheck, and Smart quotes and dashes, now do what their settings say, and Esc returns to the app you used last.
+- Keys typed right after opening a dialog, Settings, or Find no longer land in the note behind it.
+- The note returns to its place when the terminal drawer closes, and a restored backup applies its settings at once.
+- Toggle Format Bar is now Pin Format Island or Unpin Format Island, as in Settings.
+- Numbered lists line up, and long lists fade at their edge.
+- Dependency updates, including a denial of service fix in the Markdown parser.
+
+## [0.6.0] - 2026-11-17
+
+- Overnote.app: Overnote runs on its own as a menu bar app with its own hotkey (⌃⌥N) and Launch at Login, and shares its notes with the Raycast extension.
+- A new design: Graphite colours in light and dark, Geist type, a new logo, one top bar, and a format island with H, B, I, code, quote, and list.
+- Search (⌘P): one box for notes and actions, with a live preview, match snippets, and a sort menu (database schema 3).
+- Settings page (⌘,): appearance, font, float on top, every Space or one, spellcheck, smart quotes and dashes, and backups.
+- Terminal drawer under the note (⌃`), which can fill the panel.
+- Undo after deleting a note. Delete All asks you to type DELETE, and Recently Deleted shows the days left.
+- The slash menu groups its blocks and adds Divider, and an empty note shows hints that fade as you type.
+- The last keystrokes are saved before the helper stops.
+
 ## [0.5.0] - 2026-10-24
 
 - Window placement: Fill Left, Fill Right, Fill Screen, and Centre from ⌘K, ⌃⌥ arrows, and the menu bar, remembered per display.
