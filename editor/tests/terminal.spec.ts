@@ -5,7 +5,7 @@
  * remembered open state.
  */
 import { expect, test, type Page } from "@playwright/test";
-import { calls, clearCalls, docJSON, editor, openHarness } from "./harness";
+import { calls, clearCalls, docJSON, editor, openHarness, settle } from "./harness";
 
 interface MockTerminal {
   live: boolean;
@@ -82,8 +82,8 @@ test("the Terminal button opens a 24 row drawer below the note and the panel gro
   await page.getByTestId("terminal").click();
   await expect(drawer(page)).toBeHidden();
   expect((await calls(page, "window.setDrawer")).at(-1)?.params).toEqual({ height: 0 });
-  expect(await rootHeight(page)).toBe(before.root);
-  expect(await appHeight(page)).toBe(before.app);
+  await expect.poll(() => rootHeight(page)).toBe(before.root);
+  await expect.poll(() => appHeight(page)).toBe(before.app);
   await expect(editor(page)).toBeFocused();
   // Closing only hides: the attach stays for a quick reopen.
   expect(await calls(page, "term.close")).toHaveLength(0);
@@ -195,6 +195,8 @@ test("a closed drawer ends its attach after five idle minutes, and reopening att
   await openWithButton(page);
   await page.keyboard.press("Control+Backquote");
   await expect(drawer(page)).toBeHidden();
+  // The idle timer starts once the panel has answered the drawer's last height.
+  await settle(page);
   await page.clock.fastForward("04:59");
   expect(await calls(page, "term.close")).toHaveLength(0);
   await page.clock.fastForward("00:02");

@@ -1,7 +1,7 @@
 /**
  * The one place the browser harness ports come from.
  * OVERNOTE_HARNESS_PORT is the dev server (default 5199) and OVERNOTE_PREVIEW_PORT is the built
- * preview (default: the dev port minus one, 5198). scripts/verify.sh sets both to a free pair per
+ * preview (default: the dev port minus one, 5198). scripts/verify.mjs sets both to a free pair per
  * run, so parallel worktrees never share a server.
  */
 function readPort(name: string, fallback: number): number {

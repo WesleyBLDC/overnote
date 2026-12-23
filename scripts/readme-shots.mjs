@@ -10,13 +10,10 @@
  * Prerequisites:
  *   npm install
  *   npx playwright install webkit   # once
- *   npm run dev -w editor -- --port 5299 --strictPort --host 127.0.0.1
  *
  * Usage:
- *   node scripts/readme-shots.mjs [base url]
- *
- * Default base: http://127.0.0.1:5299
- * Run against origin/main UI (or a worktree at the commit you are documenting).
+ *   npm run shots:readme                 starts its own server for this checkout
+ *   npm run shots:readme -- <base url>   uses a running harness instead
  *
  * Refresh when any of these change: accent, toolbar chrome, action row icons,
  * Search, its All actions and Window submenu, hero note content, or
@@ -26,9 +23,11 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { webkit } from "playwright";
+import { startHarness } from "./harness-server.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const BASE = process.argv[2] ?? "http://127.0.0.1:5299";
+const harness = process.argv[2] ? null : await startHarness();
+const BASE = process.argv[2] ?? harness.url;
 const OUT = path.join(ROOT, "media");
 const SCALE = 2;
 const PANEL = { width: 512, height: 448 };
@@ -181,6 +180,7 @@ await shot("browse-dark", async (page) => {
 });
 
 await browser.close();
+await harness?.stop();
 
 const files = ["note-dark", "note-light", "actions-dark", "browse-dark"].map((n) => path.join(OUT, `${n}.png`));
 const optimizer = path.join(ROOT, "scripts/readme-png-opt.py");

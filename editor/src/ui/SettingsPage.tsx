@@ -5,7 +5,7 @@
  * the search and then closes, and ⌘F returns to the search field.
  */
 import { ZOOM, type Settings } from "@overnote/core";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { Api } from "../bridge/api";
 import { fuzzyScore } from "../editor/slash";
 import type { Notify } from "../lib/notice";
@@ -282,10 +282,9 @@ export function SettingsPage(props: SettingsPageProps) {
         .catch(() => undefined),
     [api],
   );
-  useEffect(() => {
-    void loadData();
-    searchRef.current?.focus();
-  }, [loadData]);
+  useEffect(() => void loadData(), [loadData]);
+  // Focus in the commit that shows the page, so a key typed right after ⌘, lands here and not in the note.
+  useLayoutEffect(() => searchRef.current?.focus(), []);
 
   useEffect(() => {
     listRef.current?.querySelector(".settings-row.is-selected")?.scrollIntoView({ block: "nearest" });

@@ -95,6 +95,12 @@ interface VersionCacheEntry {
 }
 
 /**
+ * How long a new binary gets to print its version. macOS scans a binary the first time it runs, one at a time, so on a
+ * busy Mac right after an update this takes seconds; later answers come from the cache.
+ */
+const FIRST_RUN_TIMEOUT_MS = 15_000;
+
+/**
  * The version of the bundled helper, from `OvernoteHelper --version`. The answer is cached on
  * disk keyed by the binary's size and mtime, so the warm path does not run the binary every time.
  * On a cache miss the binary is verified against its checksum before it runs.
@@ -108,7 +114,7 @@ export async function bundledVersion(binary: string, checksumFile: string, cache
   if (cached?.key === key) return cached.version;
 
   await prepareBinary(binary, checksumFile);
-  const { stdout } = await execFileAsync(binary, ["--version"], { timeout: 3000 });
+  const { stdout } = await execFileAsync(binary, ["--version"], { timeout: FIRST_RUN_TIMEOUT_MS });
   const version = stdout.trim();
   if (version.length === 0) throw new HelperBinaryError("The helper printed an empty version.");
   await writeVersionCache(cacheFile, { key, version });

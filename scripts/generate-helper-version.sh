@@ -1,7 +1,7 @@
 #!/bin/bash
 # Generates the Swift helper version constant from helper/VERSION, the single source of
 # truth for the helper version. Run by scripts/build-helper.sh, scripts/dev.sh (through
-# the build it drives and directly), scripts/check-version.sh, and scripts/verify.sh
+# the build it drives and directly), scripts/check-version.sh, and scripts/verify.mjs
 # before anything compiles the helper, so the generated file is never edited by hand
 # and never committed.
 set -euo pipefail
