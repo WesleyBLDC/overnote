@@ -628,5 +628,6 @@ Instead the helper reports its release version (`helper/VERSION`) through `syste
 Helper 0.4.0 is the first release that speaks v2.14 and v2.15, so a socket client can tell from `system.ping` (or `system.status`) `version` whether the editor merges outside changes and whether a create or duplicate leaves the current note alone.
 Helper 0.5.0 is the first release that speaks v3.0 through v3.3 (and writes schema 2): `notes.duplicate` takes the copy's content and refuses `titleSuffix`, so a socket client that sent `titleSuffix` to 0.4.0 or earlier sends the content built with `duplicateContent` instead.
 Helper 0.6.0 is the first release that speaks v3.4 through v3.8 (and writes schema 3): it reports `host` in `system.ping` and keeps the database in the shared folder (v3.4).
+Helper 0.7.0 is the first release that speaks v3.9 and v3.10.
 A socket client can tell the newer parts from `settings.get`: a `terminal` key means the terminal drawer (v3.5), `searchSort` means Search's sort (v3.7), and `appearance` means the Settings page (v3.8).
 Bump the version at the top of this document in the same pull request as the code change, and name the new version in the pull request description.
