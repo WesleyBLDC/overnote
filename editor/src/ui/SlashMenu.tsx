@@ -64,7 +64,7 @@ export const SlashMenu = forwardRef<SlashMenuHandle, SlashMenuProps>(function Sl
               role="option"
               aria-selected={i === selected}
               className={`menu-item${i === selected ? " is-selected" : ""}`}
-              onMouseEnter={() => setIndex(i)}
+              onMouseMove={() => setIndex(i)}
               onMouseDown={(event) => event.preventDefault()}
               onClick={() => onRun(item)}
               tabIndex={i === selected ? 0 : -1}

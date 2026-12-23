@@ -348,7 +348,8 @@ export function CommandPanel(props: CommandPanelProps) {
       "aria-selected": i === selected,
       tabIndex: i === selected ? 0 : -1,
       onMouseDown: keepFocus,
-      onMouseEnter: () => setIndex(i),
+      // Here and in every list: a move, not an enter, which also fires for a row that appears under a resting mouse.
+      onMouseMove: () => setIndex(i),
     };
     if (row.kind === "note") {
       const { note } = row;
@@ -446,7 +447,7 @@ export function CommandPanel(props: CommandPanelProps) {
                 "aria-selected": inSubmenu && i === subSelected,
                 tabIndex: -1,
                 onMouseDown: keepFocus,
-                onMouseEnter: () => dispatch({ type: "selectInSubmenu", index: i }),
+                onMouseMove: () => dispatch({ type: "selectInSubmenu", index: i }),
               }}
               onRun={() => runAction(action)}
             />
@@ -499,7 +500,7 @@ export function CommandPanel(props: CommandPanelProps) {
   return (
     <div className="panel-backdrop" onMouseDown={props.onClose}>
       <div
-        className={`popover panel${split ? " is-split" : ""}${inSubmenu && submenu ? " is-in-submenu" : ""}`}
+        className={`popover panel${split ? " is-split" : ""}${view === "root" ? " is-actions" : ""}${inSubmenu && submenu ? " is-in-submenu" : ""}`}
         data-testid="command-panel"
         data-view={view}
         onMouseDown={(e) => e.stopPropagation()}
@@ -629,7 +630,7 @@ export function CommandPanel(props: CommandPanelProps) {
                     className={`panel-row${i === selected ? " is-selected" : ""}`}
                     data-testid="deleted-row"
                     tabIndex={i === selected ? 0 : -1}
-                    onMouseEnter={() => setIndex(i)}
+                    onMouseMove={() => setIndex(i)}
                     onClick={() => {
                       props.onClose();
                       props.onPreview(note);
@@ -731,7 +732,7 @@ interface RowProps {
   "aria-selected": boolean;
   tabIndex: number;
   onMouseDown: (event: React.MouseEvent) => void;
-  onMouseEnter: () => void;
+  onMouseMove: () => void;
 }
 
 /** A click on a row keeps focus in the search field, so the keys still reach Search after a click. */
