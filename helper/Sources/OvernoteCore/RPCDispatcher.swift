@@ -118,6 +118,7 @@ public final class RPCDispatcher: Sendable {
             let outcome = try store.restore(
                 try p.string("path"), write: { try repository.backup(to: $0) },
                 restore: { try repository.restore(from: $0) })
+            _ = try await settingsReplaced(by: try repository.settings())
             // Every note may have changed, so the editor reloads even when the backup was empty.
             await host.emit("notes.changed", ["ids": .array(outcome.result.map(JSONValue.string))])
             return [
@@ -129,6 +130,7 @@ public final class RPCDispatcher: Sendable {
             guard dir.hasPrefix("/") else { throw RPCError.badParams("dir must be absolute") }
             let outcome = try LegacyMigration.importLegacy(legacySupportDir: dir, into: repository, backups: backups)
             if let ids = outcome.ids {
+                _ = try await settingsReplaced(by: try repository.settings())
                 // Every note changed, so an open editor reloads.
                 await host.emit("notes.changed", ["ids": .array(ids.map(JSONValue.string))])
             }
@@ -338,21 +340,23 @@ public final class RPCDispatcher: Sendable {
         case "settings.get":
             return try repository.settings().json
         case "settings.set":
-            let settings = try repository.setSettings(p.values)
-            await host.settingsDidChange(settings)
-            // The host may write a follow-up (auto-sizing clears every display's placement).
-            let settled = try repository.settings()
-            await host.emit("settings.changed", settled.json)
-            return settled.json
+            return try await settingsReplaced(by: try repository.setSettings(p.values)).json
         case "settings.reset":
-            let settings = try repository.resetSettings()
-            await host.settingsDidChange(settings)
-            await host.emit("settings.changed", settings.json)
-            return settings.json
+            return try await settingsReplaced(by: try repository.resetSettings()).json
 
         default:
             throw RPCError.methodNotFound(method)
         }
+    }
+
+    /// Hands new stored settings to the host and the editor, which both keep a copy. Every
+    /// method that writes them ends here, one that replaces the whole database included.
+    private func settingsReplaced(by settings: Settings) async throws -> Settings {
+        await host.settingsDidChange(settings)
+        // The host may write a follow-up (auto-sizing clears every display's placement).
+        let settled = try repository.settings()
+        await host.emit("settings.changed", settled.json)
+        return settled
     }
 
     private func requireBackups() throws -> BackupStore {
