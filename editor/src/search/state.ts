@@ -3,7 +3,7 @@
  * is selected, whether the submenu on the right has the selection, a pending "open the first note" intent, and
  * whether Search has closed. Every key and pointer move is an event; the reducer is pure, so it is unit tested.
  */
-import type { PanelViewName } from "../ui/CommandPanel";
+import type { PanelViewName } from "./actions";
 
 export interface SearchState {
   /** The view stack: the last one shows; Escape pops it, and popping the last closes Search. */

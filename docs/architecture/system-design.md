@@ -341,6 +341,7 @@ flowchart TB
 
 `main.tsx` installs `window.overnoteBridge` (a `BridgeClient`) before anything is sent, and in the dev server installs `mockBridge` when no native handler exists.
 `App.tsx` creates the Tiptap editor and hands `NoteSession` an `EditorPort`, so the session has no React or DOM dependency and is unit tested.
+Every command of the panel is data in `search/actions.ts`: it takes what the note allows and what each command does, and `App.tsx` supplies both.
 `NoteSession` talks to the helper only through the typed `createApi` wrapper, and uses core for `buildNoteContent`, `loadDoc`, and `mergeDocs`.
 
 ### Level 3: Components of the Raycast extension
