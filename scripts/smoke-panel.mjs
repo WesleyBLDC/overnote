@@ -61,6 +61,10 @@ async function until(what, check) {
 
 async function panelAfter(settings) {
   await call("settings.set", settings);
+  return panelNow();
+}
+
+async function panelNow() {
   const state = await call("test.windowState");
   return {
     floats: state.level === state.modalPanelLevel,
@@ -98,6 +102,13 @@ try {
   for (const height of [300, 340, 0]) await call("test.asBridge", { method: "window.setDrawer", params: { height } });
   assert.deepEqual((await call("test.windowState")).frame, low);
   console.log("[panel] ok  closing the drawer puts the note back where it was");
+
+  await call("settings.set", { appearance: "dark", floatOnTop: false });
+  const backup = await call("system.backup");
+  await call("settings.reset");
+  await call("system.restoreBackup", { path: backup.path });
+  assert.deepEqual(await panelNow(), { ...defaults, floats: false, appearance: "dark" });
+  console.log("[panel] ok  a restored backup's settings reach the panel");
 
   assert.equal((await call("test.windowState")).visible, false, "the panel appeared on screen");
   await call("system.shutdown");

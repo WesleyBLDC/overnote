@@ -127,7 +127,7 @@ The takeover's 5 s wait and the launcher's 2 s grace before SIGTERM both leave r
 | `note.open` | `{ id: string }` | An external caller asked to show a specific note. From a link it can name a deleted or missing note; the editor then keeps the note on screen and says so |
 | `note.new` | `{ note: Note }` | An external caller created a note and asked to show it |
 | `notes.changed` | `{ ids: string[] }` | Data changed through the socket (so the editor reloads, or merges into unsaved edits) |
-| `settings.changed` | `Settings` | A setting changed |
+| `settings.changed` | `Settings` | A setting changed, or a restore or import replaced them all |
 | `editor.willReload` | `{}` | Development only (`--watch-editor`): a new editor build landed; the editor saves, then reloads the page |
 | `term.data` | `{ data: string }` | Terminal output, base64 of the bytes, sent as soon as it arrives with at most two sends in flight; output that arrives meanwhile is merged into the next send. Never recorded by test hooks |
 | `term.exit` | `{ code: number }` | The drawer's program ended (for Herdr, the attach: a ⌃\ detach exits 0), after its last `term.data`. A signal reports 128 plus the signal number |
