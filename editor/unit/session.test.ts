@@ -26,6 +26,8 @@ const windowData = (current: Note | null): WindowData => ({
   previousNoteId: null,
   nextNoteId: null,
   pinnedShortcutNoteIds: [],
+  position: current ? 1 : 0,
+  total: current ? 1 : 0,
 });
 
 /** A promise the test settles by hand. */

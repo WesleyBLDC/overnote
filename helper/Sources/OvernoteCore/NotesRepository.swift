@@ -667,6 +667,7 @@ public final class NotesRepository: @unchecked Sendable {
             }
             var previous: String?
             var next: String?
+            var position = 0
             if let current {
                 let values: [SQLValue] = [.int(current.updatedAt), .text(current.id)]
                 previous = try db.queryFirst(
@@ -683,12 +684,22 @@ public final class NotesRepository: @unchecked Sendable {
                     ORDER BY updated_at DESC, id ASC LIMIT 1
                     """, values
                 ) { $0.text(0) }
+                let newer = try db.queryFirst(
+                    """
+                    SELECT COUNT(*) FROM notes WHERE deleted_at IS NULL
+                      AND (updated_at > ?1 OR (updated_at = ?1 AND id < ?2))
+                    """, values
+                ) { Int($0.int(0)) }
+                position = (newer ?? 0) + 1
             }
+            let total = try db.queryFirst("SELECT COUNT(*) FROM notes WHERE deleted_at IS NULL") { Int($0.int(0)) } ?? 0
             let pinned = try db.query(
                 "SELECT id FROM notes WHERE pinned IS NOT NULL AND deleted_at IS NULL ORDER BY pinned, id LIMIT ?",
                 [.int(Int64(WindowData.maxPinShortcuts))]
             ) { $0.text(0) }
-            return WindowData(current: current, previousNoteId: previous, nextNoteId: next, pinnedShortcutNoteIds: pinned)
+            return WindowData(
+                current: current, previousNoteId: previous, nextNoteId: next, pinnedShortcutNoteIds: pinned,
+                position: position, total: total)
         }
     }
 

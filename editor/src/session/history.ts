@@ -1,6 +1,11 @@
 /**
- * Back and forward stacks owned by the editor (docs/architecture.md section 5, editor-owned behavior).
- * Stacks are capped; visiting a note clears the forward stack like a browser.
+ * The jumps ⌘[ can return from and ⌘] can repeat, owned by the editor (docs/architecture.md section 5, editor-owned
+ * behavior). Three moves change it:
+ * - a jump (Search, a link, a pin, a new note): `visit` remembers where it left, like a browser;
+ * - a return or a repeat: `commitBack` and `commitForward`;
+ * - a walk to the next older or newer note: `clear`, since from there the keys follow the order of the notes. So the
+ *   other key always undoes the last one, and pressing one again and again never loops.
+ * Stacks are capped.
  */
 import type { NoteId } from "@overnote/core";
 
@@ -12,7 +17,7 @@ export class NoteHistory {
 
   constructor(private readonly cap = HISTORY_CAP) {}
 
-  /** Called when leaving `from` for a different note through a normal open. */
+  /** A jump: `from` is the note it leaves. */
   visit(from: NoteId): void {
     this.push(this.back, from);
     this.forward = [];

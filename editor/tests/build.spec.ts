@@ -44,7 +44,14 @@ test("production build boots, renders, and makes no external requests", async ({
                   countMode: "characters",
                   panelFrame: null,
                 },
-                windowData: { current: note, previousNoteId: null, nextNoteId: null, pinnedShortcutNoteIds: [] },
+                windowData: {
+                  current: note,
+                  previousNoteId: null,
+                  nextNoteId: null,
+                  pinnedShortcutNoteIds: [],
+                  position: 1,
+                  total: 1,
+                },
               },
             };
             const bridge = (window as unknown as { overnoteBridge: { resolve(id: number, r: unknown): void } })

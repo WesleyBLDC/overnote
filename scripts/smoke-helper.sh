@@ -328,6 +328,7 @@ const lastEvent = async (name) => (await events()).filter((e) => e.event === nam
   assert.equal(data.current.id, stack[5].id);
   assert.equal(data.previousNoteId, stack[6].id);
   assert.equal(data.nextNoteId, stack[4].id);
+  assert.deepEqual([data.position, data.total], [stack.length - 5, (await call("notes.count")).count]);
   assert.deepEqual(data.pinnedShortcutNoteIds, stack.slice(0, 9).map((n) => n.id));
   await call("notes.movePinnedUp", { id: stack[1].id });
   data = await call("notes.windowData", { noteId: stack[5].id });

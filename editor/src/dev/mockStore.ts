@@ -228,6 +228,8 @@ export class MockStore {
       pinnedShortcutNoteIds: this.pinnedSorted()
         .slice(0, 9)
         .map((n) => n.id),
+      position: index + 1,
+      total: stack.length,
     };
   }
 
