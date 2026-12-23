@@ -6,7 +6,6 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/github/v/release/WesleyBLDC/overnote)](https://github.com/WesleyBLDC/overnote/releases)
-[![CI](https://github.com/WesleyBLDC/overnote/actions/workflows/ci.yml/badge.svg)](https://github.com/WesleyBLDC/overnote/actions/workflows/ci.yml) <!-- store:remove-line -->
 
 A floating Markdown notepad for macOS: a menu bar app, `Overnote.app`, that also works as a Raycast extension.
 One hotkey (⌃⌥N in the app) opens a panel over whatever you are doing, without stealing focus from the app underneath.

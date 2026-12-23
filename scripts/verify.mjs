@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * The full suite, and the gate: it runs locally on macOS with Apple silicon. CI runs only the fast mode.
+ * The full suite, and the only gate: it runs locally on macOS with Apple silicon.
  *
  *   npm run verify                    every step
  *   npm run verify:fast               the steps marked `fast`: no builds, no end-to-end suites
@@ -41,7 +41,7 @@ const STEPS = [
   { name: "Typecheck: editor", run: "npx tsc --noEmit -p editor", fast: true },
   { name: "Typecheck: core", run: "npx tsc --noEmit -p packages/core", fast: true },
   { name: "Lint: Raycast lint, extension", run: "npx ray lint" },
-  { name: "Lint: ESLint, editor and core", run: "npx eslint --max-warnings 0 editor packages/core", fast: true },
+  { name: "Lint: ESLint", run: "npx eslint --max-warnings 0 src scripts editor packages/core", fast: true },
   {
     name: "Lint: Stylelint, editor styles",
     run: 'npx stylelint --max-warnings 0 "editor/src/styles/**/*.css"',
@@ -77,7 +77,7 @@ const args = process.argv.slice(2);
 const flag = (name) => args.includes(`--${name}`);
 const unknown = args.filter((arg) => arg.startsWith("--") && arg !== "--fast" && arg !== "--verbose");
 if (unknown.length) fail(`unknown option ${unknown.join(" ")} (expected --fast, --verbose, or step names)`);
-const VERBOSE = flag("verbose") || process.env.GITHUB_ACTIONS === "true";
+const VERBOSE = flag("verbose");
 const words = args.filter((arg) => !arg.startsWith("--")).map((arg) => arg.toLowerCase());
 
 function fail(message) {
@@ -151,9 +151,7 @@ const clock = (since) => `${String(Math.round((Date.now() - since) / 1000)).padS
 
 function print(step, passed, log) {
   if (passed && !VERBOSE) return;
-  const group = process.env.GITHUB_ACTIONS === "true";
-  const output = readFileSync(log, "utf8").trimEnd();
-  console.log(`${group ? "::group::" : "\n[verify] ==> "}${step.name}\n${output}${group ? "\n::endgroup::" : "\n"}`);
+  console.log(`\n[verify] ==> ${step.name}\n${readFileSync(log, "utf8").trimEnd()}\n`);
 }
 
 async function main() {

@@ -54,7 +54,14 @@ module.exports = defineConfig([
     },
   },
   {
-    files: ["editor/tests/**/*.ts", "editor/unit/**/*.ts", "editor/*.config.ts", "packages/core/**/*.ts"],
+    // Playwright code runs in Node and, inside page.evaluate, in the browser.
+    files: [
+      "editor/tests/**/*.ts",
+      "editor/unit/**/*.ts",
+      "editor/*.config.ts",
+      "packages/core/**/*.ts",
+      "scripts/**/*.mjs",
+    ],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ]);
