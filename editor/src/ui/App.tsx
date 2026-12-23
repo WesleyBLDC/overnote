@@ -522,14 +522,20 @@ export function App({ api }: { api: Api }) {
    * developers.raycast.com deeplinks), so the note's deeplink goes to the clipboard, where the
    * Create Quicklink form can autofill it from.
    */
+  /** The link to the note on screen; rich text fields, and Overnote itself, paste it as the note's title. */
+  const copyNoteLink = useCallback(async () => {
+    const link = noteLink(session.getState().current?.id ?? "", host);
+    const anchor = document.createElement("a");
+    anchor.href = link;
+    anchor.textContent = displayTitle({ title: "", text: docToPlainText(editor.getJSON()) });
+    await copyText(link, anchor.outerHTML);
+  }, [copyText, editor, host, session]);
   const createQuicklink = useCallback(() => {
-    const id = session.getState().current?.id;
-    if (!id) return;
-    void copyText(noteLink(id, host)).then(
+    void copyNoteLink().then(
       () => notify("Deeplink copied. Open Create Quicklink in Raycast and paste it as the link."),
       () => undefined,
     );
-  }, [copyText, host, notify, session]);
+  }, [copyNoteLink, notify]);
 
   const pinned = state.current?.pinned !== null && state.current?.pinned !== undefined;
 
@@ -567,7 +573,7 @@ export function App({ api }: { api: Api }) {
     [session],
   );
 
-  const { current: currentNote, canGoBack, canGoForward } = state;
+  const { canGoBack, canGoForward } = state;
   const lists = useMemo((): Record<"root" | "format" | "heading" | "copyAs" | "export", PanelAction[]> => {
     return {
       root: [
@@ -645,8 +651,7 @@ export function App({ api }: { api: Api }) {
           section: "copy",
           icon: "link",
           run: () =>
-            currentNote &&
-            void copyText(noteLink(currentNote.id, host)).then(
+            void copyNoteLink().then(
               () => notify("Copied deeplink", "success"),
               () => undefined,
             ),
@@ -899,13 +904,12 @@ export function App({ api }: { api: Api }) {
     inList,
     blank,
     pinned,
-    currentNote,
+    copyNoteLink,
     canGoBack,
     canGoForward,
     goTo,
     settings,
     session,
-    copyText,
     notify,
     updateSettings,
     setZoom,
